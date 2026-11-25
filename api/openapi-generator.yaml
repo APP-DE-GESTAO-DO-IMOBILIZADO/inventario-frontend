@@ -1,0 +1,13 @@
+# Configuracao do openapi-generator. Rode por tool/gerar_api.ps1.
+generatorName: dart-dio
+inputSpec: api/openapi.json
+outputDir: packages/inventario_api
+additionalProperties:
+  pubName: inventario_api
+  pubDescription: Cliente gerado da API do Inventario Patrimonial. Nao edite a mao.
+  pubVersion: 0.0.1
+  # built_value e o modo padrao e mais maduro do gerador dart-dio. O modo
+  # json_serializable gerou codigo que nao compila para campos "um tipo ou outro"
+  # (anyOf) e para listas de valores fixos (enum) desta API.
+  serializationLibrary: built_value
+  dateLibrary: core
