@@ -16,10 +16,11 @@ class VideoGravado {
   final Duration duracao;
 }
 
-const _minimo = Duration(seconds: 30);
-const _maximo = Duration(seconds: 60);
+/// Duração mínima e máxima do vídeo da sala.
+const duracaoMinimaVideo = Duration(seconds: 5);
+const duracaoMaximaVideo = Duration(seconds: 60);
 
-/// Grava o vídeo da sala, sem áudio. Para sozinho aos 60 segundos.
+/// Grava o vídeo da sala, sem áudio. Para sozinho na duração máxima.
 class TelaGravar extends StatefulWidget {
   const TelaGravar({super.key, required this.chave});
 
@@ -96,7 +97,7 @@ class _TelaGravarState extends State<TelaGravar> with WidgetsBindingObserver {
       ..reset()
       ..start();
     _tique = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      if (_relogio.elapsed >= _maximo) {
+      if (_relogio.elapsed >= duracaoMaximaVideo) {
         _parar(usar: true);
       } else if (mounted) {
         setState(() {});
@@ -144,7 +145,7 @@ class _TelaGravarState extends State<TelaGravar> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final camera = _camera;
     final decorrido = _relogio.elapsed;
-    final podeParar = decorrido >= _minimo;
+    final podeParar = decorrido >= duracaoMinimaVideo;
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
@@ -177,15 +178,15 @@ class _TelaGravarState extends State<TelaGravar> with WidgetsBindingObserver {
                           LinearProgressIndicator(
                             value:
                                 decorrido.inMilliseconds /
-                                _maximo.inMilliseconds,
+                                duracaoMaximaVideo.inMilliseconds,
                           ),
                           const SizedBox(height: 8),
                           Text(
                             podeParar
                                 ? '${decorrido.inSeconds} s · pode parar '
-                                      '(máximo 60 s)'
+                                      '(máximo ${duracaoMaximaVideo.inSeconds} s)'
                                 : '${decorrido.inSeconds} s · continue até '
-                                      '30 s, girando devagar',
+                                      '${duracaoMinimaVideo.inSeconds} s, girando devagar',
                             style: const TextStyle(color: Colors.white),
                           ),
                           const SizedBox(height: 12),

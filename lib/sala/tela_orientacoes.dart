@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../app/rotas.dart';
 import '../inventarios/dados.dart';
+import 'tela_gravar.dart';
 
 /// Como filmar a sala, mostrado antes de abrir a câmera.
 class TelaOrientacoes extends StatelessWidget {
@@ -10,10 +11,14 @@ class TelaOrientacoes extends StatelessWidget {
 
   final ChaveSala chave;
 
-  static const _passos = [
+  static final _passos = [
     (Icons.door_front_door_outlined, 'Comece na porta da sala.'),
     (Icons.threesixty, 'Gire devagar, mostrando a sala inteira.'),
-    (Icons.timer_outlined, 'Grave de 30 a 60 segundos.'),
+    (
+      Icons.timer_outlined,
+      'Grave de ${duracaoMinimaVideo.inSeconds} a '
+          '${duracaoMaximaVideo.inSeconds} segundos. Sala grande pede mais tempo.',
+    ),
     (Icons.table_restaurant_outlined, 'Mostre também embaixo das mesas.'),
     (Icons.person_off_outlined, 'Sem pessoas na frente da câmera.'),
     (Icons.stay_current_landscape, 'Segure o celular firme, sem tremer.'),
