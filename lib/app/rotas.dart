@@ -1,13 +1,114 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'tela_inicial.dart';
+import '../auth/sessao.dart';
+import '../auth/tela_login.dart';
+import '../auth/tela_trocar_senha.dart';
+import '../inventarios/dados.dart';
+import '../inventarios/tela_inicio.dart';
+import '../inventarios/tela_inventarios.dart';
+import '../inventarios/tela_salas.dart';
+import '../sala/tela_contagem_manual.dart';
+import '../sala/tela_gravar.dart';
+import '../sala/tela_orientacoes.dart';
+import '../sala/tela_processamento.dart';
+import '../sala/tela_revisao.dart';
+import '../sala/tela_sala.dart';
 
-/// Navegação do app. As telas de cada perfil entram aqui nas próximas etapas.
+/// Navegação do app. Quem não está logado só vê o login; quem está com senha
+/// provisória só vê a troca de senha.
 final rotasProvider = Provider<GoRouter>((ref) {
+  final aviso = ValueNotifier<int>(0);
+  ref.listen(sessaoProvider, (_, _) => aviso.value++);
+  ref.onDispose(aviso.dispose);
+
+  ChaveSala chave(GoRouterState s) => (
+    inventarioId: s.pathParameters['inv']!,
+    salaId: s.pathParameters['sala']!,
+  );
+
   return GoRouter(
+    refreshListenable: aviso,
+    redirect: (context, state) {
+      final sessao = ref.read(sessaoProvider);
+      final destino = state.matchedLocation;
+      switch (sessao.fase) {
+        case FaseSessao.carregando:
+          return destino == '/abrindo' ? null : '/abrindo';
+        case FaseSessao.deslogado:
+          return destino == '/login' ? null : '/login';
+        case FaseSessao.logado:
+          if (sessao.trocarSenha) {
+            return destino == '/trocar-senha' ? null : '/trocar-senha';
+          }
+          if (destino == '/login' || destino == '/abrindo') return '/';
+          return null;
+      }
+    },
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const TelaInicial()),
+      GoRoute(
+        path: '/abrindo',
+        builder: (_, _) =>
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
+      ),
+      GoRoute(path: '/login', builder: (_, _) => const TelaLogin()),
+      GoRoute(
+        path: '/trocar-senha',
+        builder: (_, _) => const TelaTrocarSenha(),
+      ),
+      GoRoute(path: '/', builder: (_, _) => const TelaInicio()),
+      GoRoute(
+        path: '/empresas/:empresa/inventarios',
+        builder: (_, s) => TelaInventarios(
+          empresaId: s.pathParameters['empresa']!,
+          nomeEmpresa: s.uri.queryParameters['nome'] ?? 'Inventários',
+        ),
+      ),
+      GoRoute(
+        path: '/inventarios/:inv/salas',
+        builder: (_, s) => TelaSalas(
+          inventarioId: s.pathParameters['inv']!,
+          nomeInventario: s.uri.queryParameters['nome'] ?? 'Salas',
+        ),
+      ),
+      GoRoute(
+        path: '/inventarios/:inv/salas/:sala',
+        builder: (_, s) => TelaSala(chave: chave(s)),
+        routes: [
+          GoRoute(
+            path: 'orientacoes',
+            builder: (_, s) => TelaOrientacoes(chave: chave(s)),
+          ),
+          GoRoute(
+            path: 'gravar',
+            builder: (_, s) => TelaGravar(chave: chave(s)),
+          ),
+          GoRoute(
+            path: 'processar',
+            builder: (_, s) => TelaProcessamento(
+              chave: chave(s),
+              video: s.extra! as VideoGravado,
+            ),
+          ),
+          GoRoute(
+            path: 'revisao/:analise',
+            builder: (_, s) => TelaRevisao(
+              chave: chave(s),
+              analiseId: s.pathParameters['analise']!,
+            ),
+          ),
+          GoRoute(
+            path: 'manual',
+            builder: (_, s) => TelaContagemManual(chave: chave(s)),
+          ),
+        ],
+      ),
     ],
   );
 });
+
+/// Caminho da tela de uma sala (e das telas dentro dela).
+String caminhoSala(ChaveSala chave, [String resto = '']) =>
+    '/inventarios/${chave.inventarioId}/salas/${chave.salaId}'
+    '${resto.isEmpty ? '' : '/$resto'}';

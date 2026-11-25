@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Video da sala e leitura de plaquetas. Sem audio e sem localizacao. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
     <application
         android:label="Inventário Patrimonial"
         android:name="${applicationName}"
