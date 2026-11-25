@@ -46,3 +46,15 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Configuracao local (URL da API etc.): nunca vai para o git
+ambiente.json
+ambiente.*.json
+.env
+.env.*
+
+# Midia e dados de clientes nunca vao para o git (LGPD)
+*.mp4
+*.mov
+*.xlsx
+*.xls

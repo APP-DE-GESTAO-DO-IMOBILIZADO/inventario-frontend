@@ -14,6 +14,8 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    # Cliente da API gerado (tool/gerar_api.ps1); nao e editado a mao.
+    - packages/**
 
 linter:
   # The lint rules applied to this project can be customized in the
