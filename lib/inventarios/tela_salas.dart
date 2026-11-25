@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:inventario_api/inventario_api.dart';
 
 import '../app/rotas.dart';
+import '../auth/sessao.dart';
 import '../comum/widgets.dart';
+import '../gestao/tela_faltas.dart';
 import 'dados.dart';
 
 class TelaSalas extends ConsumerWidget {
@@ -20,6 +22,14 @@ class TelaSalas extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final salas = ref.watch(salasDoInventarioProvider(inventarioId));
+    // A caixa de faltas é do gestor.
+    final gestor = ref.watch(sessaoProvider).usuario?.perfil == Perfil.gestor;
+    final faltas = gestor
+        ? ref
+              .watch(faltasDoInventarioProvider(inventarioId))
+              .value
+              ?.fold<int>(0, (soma, f) => soma + f.pendencias.length)
+        : null;
     return Scaffold(
       appBar: AppBar(
         title: Column(
@@ -29,6 +39,22 @@ class TelaSalas extends ConsumerWidget {
             Text(nomeInventario, style: Theme.of(context).textTheme.bodySmall),
           ],
         ),
+        actions: [
+          if (gestor)
+            IconButton(
+              tooltip: 'Caixa de faltas',
+              icon: Badge(
+                isLabelVisible: (faltas ?? 0) > 0,
+                label: Text('${faltas ?? 0}'),
+                child: const Icon(Icons.inbox_outlined),
+              ),
+              onPressed: () async {
+                await context.push('/inventarios/$inventarioId/faltas');
+                ref.invalidate(faltasDoInventarioProvider(inventarioId));
+                ref.invalidate(salasDoInventarioProvider(inventarioId));
+              },
+            ),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: () =>

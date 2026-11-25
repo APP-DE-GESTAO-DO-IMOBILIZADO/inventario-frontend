@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../auth/sessao.dart';
 import '../auth/tela_login.dart';
 import '../auth/tela_trocar_senha.dart';
+import '../gestao/tela_faltas.dart';
 import '../inventarios/dados.dart';
 import '../inventarios/tela_inicio.dart';
 import '../inventarios/tela_inventarios.dart';
@@ -71,6 +72,10 @@ final rotasProvider = Provider<GoRouter>((ref) {
           inventarioId: s.pathParameters['inv']!,
           nomeInventario: s.uri.queryParameters['nome'] ?? 'Salas',
         ),
+      ),
+      GoRoute(
+        path: '/inventarios/:inv/faltas',
+        builder: (_, s) => TelaFaltas(inventarioId: s.pathParameters['inv']!),
       ),
       GoRoute(
         path: '/inventarios/:inv/salas/:sala',
