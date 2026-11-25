@@ -58,3 +58,6 @@ ambiente.*.json
 *.mov
 *.xlsx
 *.xls
+
+# Relatorios de build do Gradle
+/android/build/
