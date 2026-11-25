@@ -122,7 +122,7 @@ class FotosApi {
   Future<Response<FotoEnviada>> enviarFotoV1InventariosInventarioIdSalasSalaIdFotosPost({ 
     required String inventarioId,
     required String salaId,
-    required String arquivo,
+    required MultipartFile arquivo,
     required String finalidade,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -155,7 +155,7 @@ class FotosApi {
 
     try {
       _bodyData = FormData.fromMap(<String, dynamic>{
-        r'arquivo': encodeFormParameter(_serializers, arquivo, const FullType(String)),
+        r'arquivo': arquivo,
         r'finalidade': encodeFormParameter(_serializers, finalidade, const FullType(String)),
       });
 

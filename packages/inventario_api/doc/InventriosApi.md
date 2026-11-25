@@ -35,7 +35,7 @@ import 'package:inventario_api/api.dart';
 
 final api = InventarioApi().getInventriosApi();
 final String inventarioId = inventarioId_example; // String | 
-final String arquivo = arquivo_example; // String | 
+final MultipartFile arquivo = BINARY_DATA_HERE; // MultipartFile | 
 final String mapeamento = mapeamento_example; // String | 
 
 try {
@@ -51,7 +51,7 @@ try {
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **inventarioId** | **String**|  | 
- **arquivo** | **String**|  | 
+ **arquivo** | **MultipartFile**|  | 
  **mapeamento** | **String**|  | [optional] 
 
 ### Return type
@@ -340,7 +340,7 @@ import 'package:inventario_api/api.dart';
 
 final api = InventarioApi().getInventriosApi();
 final String inventarioId = inventarioId_example; // String | 
-final String arquivo = arquivo_example; // String | 
+final MultipartFile arquivo = BINARY_DATA_HERE; // MultipartFile | 
 final String configuracao = configuracao_example; // String | ConfiguracaoImportacao em JSON
 
 try {
@@ -356,7 +356,7 @@ try {
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **inventarioId** | **String**|  | 
- **arquivo** | **String**|  | 
+ **arquivo** | **MultipartFile**|  | 
  **configuracao** | **String**| ConfiguracaoImportacao em JSON | 
 
 ### Return type
@@ -469,7 +469,7 @@ import 'package:inventario_api/api.dart';
 
 final api = InventarioApi().getInventriosApi();
 final String inventarioId = inventarioId_example; // String | 
-final String arquivo = arquivo_example; // String | 
+final MultipartFile arquivo = BINARY_DATA_HERE; // MultipartFile | 
 final String configuracao = configuracao_example; // String | 
 
 try {
@@ -485,7 +485,7 @@ try {
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **inventarioId** | **String**|  | 
- **arquivo** | **String**|  | 
+ **arquivo** | **MultipartFile**|  | 
  **configuracao** | **String**|  | 
 
 ### Return type

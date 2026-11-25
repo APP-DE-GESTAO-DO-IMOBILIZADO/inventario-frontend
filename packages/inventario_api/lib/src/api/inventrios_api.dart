@@ -45,7 +45,7 @@ class InventriosApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssistenteImportacao>> assistenteImportacaoV1InventariosInventarioIdBaseAssistentePost({ 
     required String inventarioId,
-    required String arquivo,
+    required MultipartFile arquivo,
     String? mapeamento,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -78,7 +78,7 @@ class InventriosApi {
 
     try {
       _bodyData = FormData.fromMap(<String, dynamic>{
-        r'arquivo': encodeFormParameter(_serializers, arquivo, const FullType(String)),
+        r'arquivo': arquivo,
         r'mapeamento': encodeFormParameter(_serializers, mapeamento, const FullType(String)),
       });
 
@@ -664,7 +664,7 @@ class InventriosApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BaseImportada>> importarV1InventariosInventarioIdBasePost({ 
     required String inventarioId,
-    required String arquivo,
+    required MultipartFile arquivo,
     required String configuracao,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -697,7 +697,7 @@ class InventriosApi {
 
     try {
       _bodyData = FormData.fromMap(<String, dynamic>{
-        r'arquivo': encodeFormParameter(_serializers, arquivo, const FullType(String)),
+        r'arquivo': arquivo,
         r'configuracao': encodeFormParameter(_serializers, configuracao, const FullType(String)),
       });
 
@@ -933,7 +933,7 @@ class InventriosApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<JsonObject>> relatorioErrosV1InventariosInventarioIdBaseRelatorioErrosPost({ 
     required String inventarioId,
-    required String arquivo,
+    required MultipartFile arquivo,
     required String configuracao,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -966,7 +966,7 @@ class InventriosApi {
 
     try {
       _bodyData = FormData.fromMap(<String, dynamic>{
-        r'arquivo': encodeFormParameter(_serializers, arquivo, const FullType(String)),
+        r'arquivo': arquivo,
         r'configuracao': encodeFormParameter(_serializers, configuracao, const FullType(String)),
       });
 

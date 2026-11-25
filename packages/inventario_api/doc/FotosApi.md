@@ -66,7 +66,7 @@ import 'package:inventario_api/api.dart';
 final api = InventarioApi().getFotosApi();
 final String inventarioId = inventarioId_example; // String | 
 final String salaId = salaId_example; // String | 
-final String arquivo = arquivo_example; // String | 
+final MultipartFile arquivo = BINARY_DATA_HERE; // MultipartFile | 
 final String finalidade = finalidade_example; // String | 
 
 try {
@@ -83,7 +83,7 @@ Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **inventarioId** | **String**|  | 
  **salaId** | **String**|  | 
- **arquivo** | **String**|  | 
+ **arquivo** | **MultipartFile**|  | 
  **finalidade** | **String**|  | 
 
 ### Return type

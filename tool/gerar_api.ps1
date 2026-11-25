@@ -32,8 +32,17 @@ if ($Url -ne "") {
 $saida = "packages\inventario_api"
 if (Test-Path $saida) { Remove-Item -Recurse -Force $saida }
 
+# O FastAPI descreve arquivo enviado como "contentMediaType" (OpenAPI 3.1). O gerador
+# so entende "format: binary"; sem isto o campo de arquivo vira texto. A copia em
+# api/openapi.json fica igual a do backend; a troca e feita numa copia temporaria.
+$u8 = New-Object System.Text.UTF8Encoding $false
+$spec = [System.IO.File]::ReadAllText((Resolve-Path "api\openapi.json"))
+$spec = [regex]::Replace($spec, '"contentMediaType":\s*"application/octet-stream"', '"format": "binary"')
+New-Item -ItemType Directory -Force "build" | Out-Null
+[System.IO.File]::WriteAllText((Join-Path $raiz "build\openapi.gerador.json"), $spec, $u8)
+
 # A versao do gerador fica fixa em openapitools.json, para o resultado nao mudar sozinho.
-npx --yes "@openapitools/openapi-generator-cli@2.15.3" generate -c api\openapi-generator.yaml
+npx --yes "@openapitools/openapi-generator-cli@2.15.3" generate -c api/openapi-generator.yaml -i build/openapi.gerador.json
 if ($LASTEXITCODE -ne 0) { throw "openapi-generator falhou" }
 
 # O gerador escreve um minimo de Dart antigo (3.5); o json_serializable atual
@@ -47,7 +56,6 @@ $texto = (Get-Content $pubspec -Raw) -replace "sdk: '>=[0-9.]+ <4\.0\.0'", "sdk:
 # mesma classe de enum nos dois arquivos, e o Dart nao compila. Aqui a copia que
 # esta "no arquivo errado" ganha o nome do proprio modelo.
 # Some se o backend declarar esse enum como um tipo com nome (vira $ref).
-$u8 = New-Object System.Text.UTF8Encoding $false
 $declaracoes = @{}
 foreach ($arq in Get-ChildItem (Join-Path $saida "lib\src\model") -Filter *.dart) {
     $conteudo = [System.IO.File]::ReadAllText($arq.FullName)

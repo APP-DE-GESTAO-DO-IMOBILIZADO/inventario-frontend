@@ -11,7 +11,7 @@ void main() {
     //
     // Passo 1 (sem mapeamento): cabeçalhos e sugestão de colunas. Passo 2 (com mapeamento): textos de categoria e sugestão de de-para (seção 10.2).
     //
-    //Future<AssistenteImportacao> assistenteImportacaoV1InventariosInventarioIdBaseAssistentePost(String inventarioId, String arquivo, { String mapeamento }) async
+    //Future<AssistenteImportacao> assistenteImportacaoV1InventariosInventarioIdBaseAssistentePost(String inventarioId, MultipartFile arquivo, { String mapeamento }) async
     test('test assistenteImportacaoV1InventariosInventarioIdBaseAssistentePost', () async {
       // TODO
     });
@@ -68,7 +68,7 @@ void main() {
     //
     // Importa e congela a base de abertura. Com qualquer erro, nada é gravado (422).
     //
-    //Future<BaseImportada> importarV1InventariosInventarioIdBasePost(String inventarioId, String arquivo, String configuracao) async
+    //Future<BaseImportada> importarV1InventariosInventarioIdBasePost(String inventarioId, MultipartFile arquivo, String configuracao) async
     test('test importarV1InventariosInventarioIdBasePost', () async {
       // TODO
     });
@@ -91,7 +91,7 @@ void main() {
     //
     // Os mesmos erros da importação, em Excel, para o cliente corrigir a planilha.
     //
-    //Future<JsonObject> relatorioErrosV1InventariosInventarioIdBaseRelatorioErrosPost(String inventarioId, String arquivo, String configuracao) async
+    //Future<JsonObject> relatorioErrosV1InventariosInventarioIdBaseRelatorioErrosPost(String inventarioId, MultipartFile arquivo, String configuracao) async
     test('test relatorioErrosV1InventariosInventarioIdBaseRelatorioErrosPost', () async {
       // TODO
     });

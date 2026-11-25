@@ -16,7 +16,7 @@ void main() {
 
     // Enviar Foto
     //
-    //Future<FotoEnviada> enviarFotoV1InventariosInventarioIdSalasSalaIdFotosPost(String inventarioId, String salaId, String arquivo, String finalidade) async
+    //Future<FotoEnviada> enviarFotoV1InventariosInventarioIdSalasSalaIdFotosPost(String inventarioId, String salaId, MultipartFile arquivo, String finalidade) async
     test('test enviarFotoV1InventariosInventarioIdSalasSalaIdFotosPost', () async {
       // TODO
     });
