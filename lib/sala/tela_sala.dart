@@ -5,6 +5,7 @@ import 'package:inventario_api/inventario_api.dart';
 
 import '../api/baixar.dart';
 import '../api/cliente_api.dart';
+import '../api/conversoes.dart';
 import '../app/rotas.dart';
 import '../auth/sessao.dart';
 import '../comum/widgets.dart';
@@ -107,6 +108,50 @@ class _Corpo extends ConsumerWidget {
     ref.invalidate(estadoSalaProvider(chave));
   }
 
+  /// Tira da contagem o que foi contado a mais (ex.: a IA viu um armário que
+  /// não está na sala). A contagem da categoria desce para o que está registrado.
+  Future<void> _tirarDaContagem(
+    BuildContext context,
+    WidgetRef ref,
+    PendenciaSaida p,
+  ) async {
+    final categoria = p.categoria;
+    final contado = estado.contagem?.contagem[categoria];
+    if (categoria == null || contado == null) return;
+    final sobra = p.quantidade ?? 1;
+    final nome = rotuloCategoria(categoria);
+    final ok = await confirmar(
+      context,
+      titulo: 'Tirar da contagem?',
+      texto:
+          'Use quando o bem foi contado mas não está na sala. A contagem de '
+          '$nome passa de $contado para ${contado - sobra}. Fica guardado '
+          'no registro.',
+      acao: 'Tirar',
+    );
+    if (!ok || !context.mounted) return;
+    await tentar(
+      context,
+      () => ref
+          .read(clienteApiProvider)
+          .getCampoApi()
+          .ajustarV1InventariosInventarioIdSalasSalaIdContagemAjustesPost(
+            inventarioId: chave.inventarioId,
+            salaId: chave.salaId,
+            ajusteContagem: AjusteContagem(
+              (b) => b
+                ..categoria = enumDoTexto<AjusteContagemCategoriaEnum>(
+                  categoria,
+                )
+                ..quantidade = contado - sobra
+                ..motivo = 'Contado a mais: o bem não está na sala.',
+            ),
+          ),
+      sucesso: 'Contagem de $nome corrigida.',
+    );
+    ref.invalidate(estadoSalaProvider(chave));
+  }
+
   /// Reabre a sala fechada (admin e gestor), com o motivo gravado no registro.
   Future<void> _reabrir(BuildContext context, WidgetRef ref) async {
     final dados = await pedirCampos(
@@ -180,19 +225,36 @@ class _Corpo extends ConsumerWidget {
                   leading: const Icon(Icons.playlist_add),
                   title: Text(
                     'Registrar ${p.quantidade ?? 1} '
-                    '${rotuloCategoria(p.categoria ?? '').toLowerCase()}',
+                    '${rotuloCategoria(p.categoria ?? '')}',
                   ),
-                  subtitle: const Text('Contado, mas ainda sem bem registrado'),
-                  trailing: TextButton(
-                    onPressed: () async {
-                      final ok = await adicionarBem(
-                        context,
-                        chave,
-                        categoria: p.categoria,
-                      );
-                      if (ok) ref.invalidate(estadoSalaProvider(chave));
-                    },
-                    child: const Text('Adicionar'),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Contado, mas ainda sem bem registrado'),
+                      Row(
+                        children: [
+                          TextButton.icon(
+                            icon: const Icon(Icons.add),
+                            label: const Text('Adicionar'),
+                            onPressed: () async {
+                              final ok = await adicionarBem(
+                                context,
+                                chave,
+                                categoria: p.categoria,
+                              );
+                              if (ok) {
+                                ref.invalidate(estadoSalaProvider(chave));
+                              }
+                            },
+                          ),
+                          TextButton.icon(
+                            icon: const Icon(Icons.remove_circle_outline),
+                            label: const Text('Não existe'),
+                            onPressed: () => _tirarDaContagem(context, ref, p),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               )
