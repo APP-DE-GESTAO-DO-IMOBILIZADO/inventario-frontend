@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventario_api/inventario_api.dart';
 
 import '../api/cliente_api.dart';
-import '../app/menu.dart';
 import '../auth/sessao.dart';
 import '../comum/widgets.dart';
 import '../inventarios/dados.dart';
@@ -39,7 +38,6 @@ class _TelaBensState extends ConsumerState<TelaBens> {
     final empresas = ref.watch(empresasProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Bens')),
-      drawer: const MenuApp(),
       body: ConteudoAssincrono(
         valor: empresas,
         aoRepetir: () => ref.invalidate(empresasProvider),

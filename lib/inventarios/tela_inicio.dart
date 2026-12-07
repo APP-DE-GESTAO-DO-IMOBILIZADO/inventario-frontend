@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:inventario_api/inventario_api.dart';
 
 import '../api/cliente_api.dart';
-import '../app/menu.dart';
 import '../auth/sessao.dart';
 import '../comum/widgets.dart';
 import '../gestao/dados_gestao.dart';
@@ -188,15 +187,10 @@ class TelaInicio extends ConsumerWidget {
         ? empresas.value!.single
         : null;
     if (unica != null) {
-      return TelaSalasDaEmpresa(
-        empresaId: unica.id,
-        nomeEmpresa: unica.nome,
-        comMenu: true,
-      );
+      return TelaSalasDaEmpresa(empresaId: unica.id, nomeEmpresa: unica.nome);
     }
     return Scaffold(
       appBar: AppBar(title: const Text('Empresas')),
-      drawer: const MenuApp(),
       floatingActionButton: admin
           ? FloatingActionButton.extended(
               icon: const Icon(Icons.add_business_outlined),
@@ -220,42 +214,53 @@ class TelaInicio extends ConsumerWidget {
                     : 'Nenhuma empresa vinculada ao seu usuário.',
               );
             }
-            return ListView.separated(
+            return ListView.builder(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, admin ? 96 : 24),
               itemCount: lista.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (context, i) {
                 final e = lista[i];
-                return ListTile(
-                  leading: const Icon(Icons.business),
-                  title: Text(e.nome),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (!e.ativo)
-                        const Text('Desativada')
-                      else if ((e.descricao ?? '').isNotEmpty)
-                        Text(e.descricao!),
-                      if (andamento[e.id] != null)
-                        _BarraEmpresa(andamento[e.id]!),
-                    ],
+                return Card(
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.fromLTRB(16, 6, 8, 8),
+                    leading: Icon(
+                      Icons.apartment,
+                      color: e.ativo
+                          ? Theme.of(context).colorScheme.primary
+                          : null,
+                    ),
+                    title: Text(
+                      e.nome,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (!e.ativo)
+                          const Text('Desativada')
+                        else if ((e.descricao ?? '').isNotEmpty)
+                          Text(e.descricao!),
+                        if (andamento[e.id] != null)
+                          _BarraEmpresa(andamento[e.id]!),
+                      ],
+                    ),
+                    trailing: admin
+                        ? IconButton(
+                            tooltip: 'Editar empresa',
+                            icon: const Icon(Icons.edit_outlined),
+                            onPressed: () => _editarEmpresa(context, ref, e),
+                          )
+                        : const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      await context.push(
+                        Uri(
+                          path: '/empresas/${e.id}/salas',
+                          queryParameters: {'nome': e.nome},
+                        ).toString(),
+                      );
+                      // Na volta, a barra mostra o que foi fechado lá dentro.
+                      ref.invalidate(andamentoProvider);
+                    },
                   ),
-                  trailing: admin
-                      ? IconButton(
-                          tooltip: 'Editar empresa',
-                          icon: const Icon(Icons.edit_outlined),
-                          onPressed: () => _editarEmpresa(context, ref, e),
-                        )
-                      : const Icon(Icons.chevron_right),
-                  onTap: () async {
-                    await context.push(
-                      Uri(
-                        path: '/empresas/${e.id}/salas',
-                        queryParameters: {'nome': e.nome},
-                      ).toString(),
-                    );
-                    // Na volta, a barra mostra o que foi fechado lá dentro.
-                    ref.invalidate(andamentoProvider);
-                  },
                 );
               },
             );

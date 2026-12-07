@@ -21,6 +21,7 @@ import '../sala/tela_orientacoes.dart';
 import '../sala/tela_processamento.dart';
 import '../sala/tela_sala.dart';
 import '../sala/tela_sugestoes.dart';
+import 'menu.dart';
 
 /// Navegação do app. Quem não está logado só vê o login; quem está com senha
 /// provisória só vê a troca de senha.
@@ -63,9 +64,48 @@ final rotasProvider = Provider<GoRouter>((ref) {
         path: '/trocar-senha',
         builder: (_, _) => const TelaTrocarSenha(),
       ),
-      GoRoute(path: '/', builder: (_, _) => const TelaInicio()),
-      GoRoute(path: '/usuarios', builder: (_, _) => const TelaUsuarios()),
-      GoRoute(path: '/bens', builder: (_, _) => const TelaBens()),
+      // As quatro abas da barra de baixo. A lista de salas de uma empresa fica
+      // dentro da aba Salas, para a barra continuar aparecendo.
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, navegacao) => MolduraComAbas(navegacao: navegacao),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/',
+                builder: (_, _) => const TelaInicio(),
+                routes: [
+                  GoRoute(
+                    path: 'empresas/:empresa/salas',
+                    builder: (_, s) => TelaSalasDaEmpresa(
+                      empresaId: s.pathParameters['empresa']!,
+                      nomeEmpresa: s.uri.queryParameters['nome'] ?? 'Salas',
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/bens', builder: (_, _) => const TelaBens()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/usuarios',
+                builder: (_, _) => const TelaUsuarios(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/mais', builder: (_, _) => const TelaMais()),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
         path: '/registros',
         builder: (_, s) {
@@ -96,13 +136,6 @@ final rotasProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => TelaEstrutura(
           empresaId: s.pathParameters['empresa']!,
           nomeEmpresa: s.uri.queryParameters['nome'] ?? '',
-        ),
-      ),
-      GoRoute(
-        path: '/empresas/:empresa/salas',
-        builder: (_, s) => TelaSalasDaEmpresa(
-          empresaId: s.pathParameters['empresa']!,
-          nomeEmpresa: s.uri.queryParameters['nome'] ?? 'Salas',
         ),
       ),
       GoRoute(

@@ -5,6 +5,7 @@ import 'package:inventario_api/inventario_api.dart';
 
 import '../auth/sessao.dart';
 import '../gestao/dados_gestao.dart';
+import 'tema.dart';
 
 String nomeDoPerfil(Perfil? perfil) => switch (perfil) {
   Perfil.admin => 'Administrador',
@@ -28,76 +29,146 @@ String descricaoDoPerfil(Perfil perfil) => switch (perfil) {
   _ => '',
 };
 
-/// Menu lateral: quem está logado, o perfil e a saída.
-class MenuApp extends ConsumerWidget {
-  const MenuApp({super.key});
+/// Abas da barra de baixo, na ordem dos ramos das rotas.
+const _abas = [
+  (Icons.grid_view_outlined, Icons.grid_view_rounded, 'Salas'),
+  (Icons.inventory_2_outlined, Icons.inventory_2, 'Bens'),
+  (Icons.group_outlined, Icons.group, 'Equipe'),
+  (Icons.menu, Icons.menu, 'Mais'),
+];
+const _abaEquipe = 2;
+
+/// Moldura das telas principais: o conteúdo da aba e a barra fixa embaixo.
+/// "Equipe" só aparece para quem faz gestão.
+class MolduraComAbas extends ConsumerWidget {
+  const MolduraComAbas({super.key, required this.navegacao});
+
+  final StatefulNavigationShell navegacao;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final gestao = fazGestao(ref.watch(sessaoProvider).usuario?.perfil);
+    final visiveis = [
+      for (var i = 0; i < _abas.length; i++)
+        if (gestao || i != _abaEquipe) i,
+    ];
+    final atual = visiveis.indexOf(navegacao.currentIndex);
+    return Scaffold(
+      body: navegacao,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: atual < 0 ? 0 : atual,
+        onDestinationSelected: (i) => navegacao.goBranch(
+          visiveis[i],
+          // Tocar na aba em que já está volta para o começo dela.
+          initialLocation: visiveis[i] == navegacao.currentIndex,
+        ),
+        destinations: [
+          for (final i in visiveis)
+            NavigationDestination(
+              icon: Icon(_abas[i].$1),
+              selectedIcon: Icon(_abas[i].$2),
+              label: _abas[i].$3,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Aba "Mais": quem está logado, o que não é do dia a dia e a saída.
+class TelaMais extends ConsumerWidget {
+  const TelaMais({super.key});
+
+  Future<void> _sair(BuildContext context, WidgetRef ref) async {
+    final ok = await confirmar(
+      context,
+      titulo: 'Sair do app?',
+      texto: 'Para entrar de novo, use o seu e-mail e a sua senha.',
+      acao: 'Sair',
+      negar: 'Cancelar',
+    );
+    if (ok) await ref.read(sessaoProvider.notifier).sair();
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final usuario = ref.watch(sessaoProvider).usuario;
-    return Drawer(
-      child: SafeArea(
-        child: Column(
-          children: [
-            UserAccountsDrawerHeader(
-              accountName: Text(usuario?.nome ?? ''),
-              accountEmail: Text(
-                '${usuario?.email ?? ''}\n${nomeDoPerfil(usuario?.perfil)}',
+    final gestao = fazGestao(usuario?.perfil);
+    final iniciais = (usuario?.nome ?? '?')
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .take(2)
+        .map((p) => p[0].toUpperCase())
+        .join();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Mais')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          Card(
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 6,
+              ),
+              leading: CircleAvatar(
+                backgroundColor: corMarca,
+                foregroundColor: Colors.white,
+                child: Text(iniciais),
+              ),
+              title: Text(
+                usuario?.nome ?? '',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(
+                '${nomeDoPerfil(usuario?.perfil)} · ${usuario?.email ?? ''}',
               ),
             ),
-            ListTile(
-              leading: const Icon(Icons.inventory_2_outlined),
-              title: const Text('Inventários'),
-              onTap: () {
-                Navigator.pop(context);
-                context.go('/');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.chair_outlined),
-              title: const Text('Bens'),
-              subtitle: const Text('Os bens de cada sala'),
-              onTap: () {
-                Navigator.pop(context);
-                context.push('/bens');
-              },
-            ),
-            if (fazGestao(usuario?.perfil))
-              ListTile(
-                leading: const Icon(Icons.group_outlined),
-                title: const Text('Usuários'),
-                onTap: () {
-                  Navigator.pop(context);
-                  context.push('/usuarios');
-                },
-              ),
-            if (usuario?.perfil == Perfil.admin)
-              ListTile(
-                leading: const Icon(Icons.history),
+          ),
+          if (gestao) ...[
+            const TituloSecao('Gestão'),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.history, color: corMarca),
                 title: const Text('Registros'),
                 subtitle: const Text('Quem fez o quê no sistema'),
-                onTap: () {
-                  Navigator.pop(context);
-                  context.push('/registros');
-                },
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/registros'),
               ),
-            ListTile(
-              leading: const Icon(Icons.password),
-              title: const Text('Trocar senha'),
-              onTap: () {
-                Navigator.pop(context);
-                context.push('/trocar-senha');
-              },
             ),
-            const Spacer(),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.logout),
-              title: const Text('Sair'),
-              onTap: () => ref.read(sessaoProvider.notifier).sair(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+              child: Text(
+                'Relatório, pendências e unidades ficam no alto da lista de '
+                'salas de cada empresa.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ),
           ],
-        ),
+          const TituloSecao('Conta'),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.password, color: corMarca),
+                  title: const Text('Trocar senha'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/trocar-senha'),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.logout, color: corAtencao),
+                  title: const Text(
+                    'Sair',
+                    style: TextStyle(color: corAtencao),
+                  ),
+                  onTap: () => _sair(context, ref),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
