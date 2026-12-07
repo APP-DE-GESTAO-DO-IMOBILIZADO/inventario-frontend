@@ -31,12 +31,13 @@ String descricaoDoPerfil(Perfil perfil) => switch (perfil) {
 
 /// Abas da barra de baixo, na ordem dos ramos das rotas.
 const _abas = [
+  (Icons.today_outlined, Icons.today, 'Hoje'),
   (Icons.grid_view_outlined, Icons.grid_view_rounded, 'Salas'),
   (Icons.inventory_2_outlined, Icons.inventory_2, 'Bens'),
   (Icons.group_outlined, Icons.group, 'Equipe'),
   (Icons.menu, Icons.menu, 'Mais'),
 ];
-const _abaEquipe = 2;
+const _abaEquipe = 3;
 
 /// Moldura das telas principais: o conteúdo da aba e a barra fixa embaixo.
 /// "Equipe" só aparece para quem faz gestão.

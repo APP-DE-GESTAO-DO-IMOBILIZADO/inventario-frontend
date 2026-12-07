@@ -155,6 +155,11 @@ class _TelaSalasState extends ConsumerState<TelaSalas> {
     if (faltas) ref.invalidate(faltasDoInventarioProvider(inventarioId));
   }
 
+  String _comNome(String tela) => Uri(
+    path: '/inventarios/$inventarioId/$tela',
+    queryParameters: {'nome': widget.nomeInventario},
+  ).toString();
+
   bool _passa(SalaPainel s) {
     final busca = _busca.text.trim().toLowerCase();
     if (busca.isNotEmpty &&
@@ -247,6 +252,23 @@ class _TelaSalasState extends ConsumerState<TelaSalas> {
                       '/inventarios/$inventarioId/faltas',
                       faltas: true,
                     ),
+                    outros: [
+                      (
+                        Icons.upload_file_outlined,
+                        'Planilha do cliente',
+                        () => _abrir(_comNome('planilha')),
+                      ),
+                      (
+                        Icons.compare_arrows,
+                        'Conciliação',
+                        () => _abrir(_comNome('conciliacao')),
+                      ),
+                      (
+                        Icons.flag_outlined,
+                        'Concluir inventário',
+                        () => _abrir(_comNome('concluir')),
+                      ),
+                    ],
                     aoUnidades: widget.empresaId == null
                         ? null
                         : () => _abrir(
@@ -359,12 +381,16 @@ class _Atalhos extends StatelessWidget {
     required this.aoRelatorio,
     required this.aoPendencias,
     required this.aoUnidades,
+    this.outros = const [],
   });
 
   final int? faltas;
   final VoidCallback aoRelatorio;
   final VoidCallback aoPendencias;
   final VoidCallback? aoUnidades;
+
+  /// Mais atalhos (ícone, nome, ação), depois dos principais.
+  final List<(IconData, String, VoidCallback)> outros;
 
   @override
   Widget build(BuildContext context) {
@@ -404,6 +430,14 @@ class _Atalhos extends StatelessWidget {
               avatar: const Icon(Icons.apartment, size: 18),
               label: const Text('Unidades e salas'),
               onPressed: aoUnidades,
+            ),
+          ],
+          for (final (icone, rotulo, acao) in outros) ...[
+            const SizedBox(width: 6),
+            ActionChip(
+              avatar: Icon(icone, size: 18),
+              label: Text(rotulo),
+              onPressed: acao,
             ),
           ],
         ],

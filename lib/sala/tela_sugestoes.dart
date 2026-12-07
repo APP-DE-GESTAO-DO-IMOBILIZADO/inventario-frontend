@@ -7,16 +7,20 @@ import 'package:inventario_api/inventario_api.dart';
 
 import '../api/cliente_api.dart';
 import '../api/erros.dart';
+import '../app/rotas.dart';
+import '../app/tema.dart';
+import '../auth/sessao.dart';
 import '../comum/widgets.dart';
 import '../inventarios/dados.dart';
 import 'bens_da_sala.dart';
 import 'fechar_sala.dart';
+import 'pecas_sala.dart';
 
 /// Aparece logo depois de gravar o vídeo: espera a IA terminar, diz se todos
 /// os bens registrados apareceram e sugere o que mais ela viu (cada item com
 /// "Adicionar"; o resto pode ser ignorado). Ao concluir, se tudo o que está
 /// registrado apareceu no vídeo, a sala fecha sozinha e ganha o selo de
-/// verificada.
+/// verificada; aí o botão já leva para a próxima sala que falta.
 class TelaSugestoes extends ConsumerStatefulWidget {
   const TelaSugestoes({
     super.key,
@@ -38,6 +42,9 @@ class _TelaSugestoesState extends ConsumerState<TelaSugestoes> {
   String? _erro;
   Timer? _proxima;
   bool _concluindo = false;
+
+  /// Depois que a sala fechou como verificada: a próxima sala que falta.
+  SalaPainel? _proximaSala;
 
   @override
   void initState() {
@@ -77,11 +84,46 @@ class _TelaSugestoesState extends ConsumerState<TelaSugestoes> {
     }
   }
 
+  /// A próxima sala do inventário (pelo código) que ainda não foi verificada.
+  Future<SalaPainel?> _buscarProximaSala(String codigoAtual) async {
+    try {
+      // Direto na API: a lista pode não estar aberta em nenhuma tela.
+      final salas =
+          (await ref
+                  .read(clienteApiProvider)
+                  .getCampoApi()
+                  .listarSalasV1InventariosInventarioIdSalasGet(
+                    inventarioId: widget.chave.inventarioId,
+                  ))
+              .data!;
+      final faltam =
+          salas
+              .where(
+                (s) =>
+                    s.id != widget.chave.salaId &&
+                    s.situacao != SalaPainelSituacaoEnum.fechada,
+              )
+              .toList()
+            ..sort((a, b) => a.codigo.compareTo(b.codigo));
+      return faltam
+              .where((s) => s.codigo.compareTo(codigoAtual) > 0)
+              .firstOrNull ??
+          faltam.firstOrNull;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _concluir() async {
+    if (_proximaSala != null) {
+      context.pop();
+      return;
+    }
     if (_concluindo) return;
     setState(() => _concluindo = true);
     final mensageiro = ScaffoldMessenger.of(context);
     final estado = ref.read(estadoSalaProvider(widget.chave)).value;
+    var verificou = false;
     if (estado != null && !estado.fechada && tudoConferido(estado, _analise)) {
       try {
         await fecharComOsBens(
@@ -90,6 +132,7 @@ class _TelaSugestoesState extends ConsumerState<TelaSugestoes> {
           estado,
           _analise,
         );
+        verificou = true;
         mensageiro.showSnackBar(
           const SnackBar(content: Text('Sala verificada e fechada.')),
         );
@@ -101,91 +144,196 @@ class _TelaSugestoesState extends ConsumerState<TelaSugestoes> {
     ref.invalidate(analisesDaSalaProvider(widget.chave));
     ref.invalidate(salasDoInventarioProvider(widget.chave.inventarioId));
     ref.invalidate(andamentoProvider);
+    if (verificou) {
+      final proxima = await _buscarProximaSala(estado!.sala.codigo);
+      if (!mounted) return;
+      if (proxima != null) {
+        setState(() {
+          _proximaSala = proxima;
+          _concluindo = false;
+        });
+        return;
+      }
+    }
     if (mounted) context.pop();
+  }
+
+  void _irParaProxima() {
+    final proxima = _proximaSala!;
+    context.pushReplacement(
+      caminhoSala((
+        inventarioId: widget.chave.inventarioId,
+        salaId: proxima.id,
+      )),
+    );
+  }
+
+  /// Sai do resultado e da sala, de volta para a lista de salas.
+  void _voltarParaLista() {
+    var saidas = 0;
+    Navigator.of(context).popUntil((_) => saidas++ >= 2);
   }
 
   @override
   Widget build(BuildContext context) {
     final analise = _analise;
+    final estado = ref.watch(estadoSalaProvider(widget.chave)).value;
+    final verifica =
+        _proximaSala == null &&
+        estado != null &&
+        !estado.fechada &&
+        tudoConferido(estado, analise);
+    final List<Widget> rodape;
+    if (_proximaSala case final proxima?) {
+      rodape = [
+        FilledButton.icon(
+          style: FilledButton.styleFrom(backgroundColor: corVerificada),
+          onPressed: _irParaProxima,
+          icon: const Icon(Icons.check),
+          label: Text('Verificada! Próxima: ${proxima.codigo} ${proxima.nome}'),
+        ),
+        TextButton(
+          onPressed: _voltarParaLista,
+          child: const Text('Voltar para a lista'),
+        ),
+      ];
+    } else {
+      rodape = [
+        FilledButton.icon(
+          style: verifica
+              ? FilledButton.styleFrom(backgroundColor: corVerificada)
+              : null,
+          onPressed: _concluindo ? null : _concluir,
+          icon: Icon(verifica ? Icons.check : Icons.done_all),
+          label: Text(
+            _concluindo
+                ? 'Concluindo...'
+                : (verifica ? 'Concluir e verificar a sala' : 'Concluir'),
+          ),
+        ),
+      ];
+    }
     return PopScope(
       // Voltar pelo botão do celular também conclui (e fecha a sala se for o
       // caso).
-      canPop: false,
+      canPop: _proximaSala != null,
       onPopInvokedWithResult: (saiu, _) {
         if (!saiu) _concluir();
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Resultado do vídeo')),
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: 'Fechar',
+            icon: const Icon(Icons.close),
+            onPressed: _concluindo ? null : _concluir,
+          ),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Resultado do vídeo'),
+              if (estado != null)
+                Text(
+                  '${estado.sala.codigo} · ${estado.sala.nome}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+            ],
+          ),
+        ),
         body: switch (analise?.situacao) {
-          AnaliseSaidaSituacaoEnum.concluida => _sugestoes(analise!),
+          AnaliseSaidaSituacaoEnum.concluida => _sugestoes(analise!, estado),
           AnaliseSaidaSituacaoEnum.falhou => _falhou(analise!),
           _ => _esperando(),
         },
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: FilledButton(
-              onPressed: _concluindo ? null : _concluir,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(_concluindo ? 'Concluindo...' : 'Concluir'),
-              ),
-            ),
-          ),
-        ),
+        bottomNavigationBar: RodapeAcoes(filhos: rodape),
       ),
     );
   }
 
   Widget _esperando() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 24),
-            Text(
-              'A IA está olhando o vídeo...',
-              style: Theme.of(context).textTheme.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Leva uns segundos. Se preferir, toque em Concluir: as '
-              'sugestões ficam guardadas na sala.',
-              textAlign: TextAlign.center,
-            ),
-            if (_erro != null) ...[
-              const SizedBox(height: 16),
-              Text(
-                _erro!,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
-          ],
+    final tema = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(32, 64, 32, 32),
+      children: [
+        const Center(
+          child: SizedBox.square(
+            dimension: 56,
+            child: CircularProgressIndicator(strokeWidth: 5),
+          ),
         ),
-      ),
+        const SizedBox(height: 24),
+        Text(
+          'A IA está olhando o vídeo...',
+          style: tema.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Leva uns segundos. Se preferir, toque em Concluir: o resultado '
+          'fica guardado na sala.',
+          textAlign: TextAlign.center,
+          style: tema.textTheme.bodyMedium?.copyWith(
+            color: const Color(0xFF4A5562),
+          ),
+        ),
+        if (_erro != null) ...[
+          const SizedBox(height: 16),
+          Text(
+            _erro!,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: tema.colorScheme.error),
+          ),
+        ],
+      ],
     );
   }
 
   Widget _falhou(AnaliseSaida analise) {
-    return ListaVazia(
-      'A IA não conseguiu analisar o vídeo'
-      '${analise.erro == null ? '' : ' (${analise.erro})'}. Registre os '
-      'bens direto na sala ou filme de novo.',
+    final tema = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+      children: [
+        const Center(
+          child: IconeRedondo(
+            icone: Icons.auto_awesome,
+            cor: corAtencao,
+            fundo: Color(0xFFFDECEC),
+            tamanho: 72,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'A IA não conseguiu analisar o vídeo',
+          textAlign: TextAlign.center,
+          style: tema.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '${analise.erro == null ? '' : '${analise.erro}. '}Registre os '
+          'bens direto na sala ou filme de novo.',
+          textAlign: TextAlign.center,
+          style: tema.textTheme.bodyMedium?.copyWith(
+            color: const Color(0xFF4A5562),
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _sugestoes(AnaliseSaida analise) {
+  Widget _sugestoes(AnaliseSaida analise, EstadoSala? estado) {
     final tema = Theme.of(context);
-    final estado = ref.watch(estadoSalaProvider(widget.chave)).value;
-    final registrados = <String, int>{};
-    for (final bem in estado?.leituras ?? const <LeituraSaida>[]) {
-      registrados[bem.categoria] = (registrados[bem.categoria] ?? 0) + 1;
-    }
+    final perfil = ref.watch(sessaoProvider).usuario?.perfil;
+    final podeAdicionar =
+        perfil != null &&
+        perfil != Perfil.fiscal &&
+        estado != null &&
+        !estado.fechada;
+    final registrados = estado == null
+        ? const <String, int>{}
+        : bensPorCategoria(estado);
     final descricoes = {
       for (final b in analise.bens ?? const <BemSugerido>[])
         if ((b.descricao ?? '').isNotEmpty) b.categoria: b.descricao!,
@@ -196,74 +344,94 @@ class _TelaSugestoesState extends ConsumerState<TelaSugestoes> {
             .toList()
           ..sort((a, b) => a.key.compareTo(b.key));
 
-    if (itens.isEmpty) {
-      return const ListaVazia(
-        'A IA não reconheceu nenhum bem no vídeo. Registre os bens direto '
-        'na sala.',
-      );
-    }
     final faltaram = estado == null
         ? const <String, int>{}
         : faltaramNoVideo(estado, analise);
     final temBens = (estado?.leituras.length ?? 0) > 0;
+    final verificada = _proximaSala != null || (estado?.fechada ?? false);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       children: [
         if (temBens)
+          faltaram.isEmpty
+              ? CartaoSituacao(
+                  tom: TomCartao.verde,
+                  icone: Icons.check_circle,
+                  titulo: estado!.leituras.length == 1
+                      ? 'O bem registrado apareceu'
+                      : 'Todos os ${estado.leituras.length} bens registrados '
+                            'apareceram',
+                  texto: verificada
+                      ? 'Sala verificada.'
+                      : 'A sala vai ficar verificada.',
+                )
+              : CartaoSituacao(
+                  tom: TomCartao.vermelho,
+                  icone: Icons.warning_amber_rounded,
+                  titulo: 'Faltou no vídeo: ${listarItens(faltaram)}',
+                  texto: 'A sala continua aberta para o gestor conferir.',
+                ),
+        if (itens.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Text(
+              'A IA não reconheceu nenhum bem no vídeo. Registre os bens '
+              'direto na sala.',
+              textAlign: TextAlign.center,
+              style: tema.textTheme.bodyMedium,
+            ),
+          )
+        else ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Icon(Icons.auto_awesome, color: corMarca, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                temBens ? 'A IA viu também' : 'A IA viu no vídeo',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Adicione o que existe na sala. O resto, é só deixar.',
+            style: tema.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 6),
           Card(
-            color: faltaram.isEmpty ? Colors.green.shade50 : null,
-            child: ListTile(
-              leading: Icon(
-                faltaram.isEmpty ? Icons.verified : Icons.error_outline,
-                color: faltaram.isEmpty
-                    ? Colors.green.shade700
-                    : tema.colorScheme.error,
-              ),
-              title: Text(
-                faltaram.isEmpty
-                    ? 'Todos os bens registrados apareceram no vídeo'
-                    : 'Não apareceram no vídeo: ${faltaram.entries.map((e) => '${e.value} × ${rotuloCategoria(e.key)}').join(', ')}',
-              ),
-              subtitle: Text(
-                faltaram.isEmpty
-                    ? 'Ao concluir, a sala fecha sozinha como verificada.'
-                    : 'A sala continua aberta para o gestor conferir.',
-              ),
+            child: Column(
+              children: [
+                for (final (i, e) in itens.indexed) ...[
+                  if (i > 0) const Divider(height: 1, indent: 56),
+                  _LinhaSugestao(
+                    categoria: e.key,
+                    sugerido: e.value,
+                    registrado: registrados[e.key] ?? 0,
+                    descricao: descricoes[e.key],
+                    aoAdicionar: !podeAdicionar
+                        ? null
+                        : () async {
+                            final ok = await adicionarBem(
+                              context,
+                              widget.chave,
+                              categoria: e.key,
+                            );
+                            if (ok) {
+                              ref.invalidate(estadoSalaProvider(widget.chave));
+                            }
+                          },
+                  ),
+                ],
+              ],
             ),
           ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Icon(Icons.auto_awesome, color: tema.colorScheme.primary),
-            const SizedBox(width: 8),
-            Text('A IA viu isto no vídeo', style: tema.textTheme.titleMedium),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'É só uma sugestão. Adicione o que existir na sala; o que não '
-          'existir, é só deixar.',
-          style: tema.textTheme.bodySmall,
-        ),
-        const SizedBox(height: 8),
-        for (final e in itens)
-          _LinhaSugestao(
-            categoria: e.key,
-            sugerido: e.value,
-            registrado: registrados[e.key] ?? 0,
-            descricao: descricoes[e.key],
-            aoAdicionar: () async {
-              final ok = await adicionarBem(
-                context,
-                widget.chave,
-                categoria: e.key,
-              );
-              if (ok) ref.invalidate(estadoSalaProvider(widget.chave));
-            },
-          ),
+        ],
         if ((analise.observacoes ?? '').isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text('Observação da IA', style: tema.textTheme.labelLarge),
+          const TituloSecao('Observação da IA'),
           Text(analise.observacoes!, style: tema.textTheme.bodySmall),
         ],
       ],
@@ -284,32 +452,42 @@ class _LinhaSugestao extends StatelessWidget {
   final int sugerido;
   final int registrado;
   final String? descricao;
-  final VoidCallback aoAdicionar;
+
+  /// Null quando a pessoa não pode adicionar.
+  final VoidCallback? aoAdicionar;
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    final completo = registrado >= sugerido;
-    return Card(
-      child: ListTile(
-        leading: Icon(
-          completo ? Icons.check_circle : Icons.radio_button_unchecked,
-          color: completo ? tema.colorScheme.primary : tema.colorScheme.outline,
-        ),
-        title: Text('$sugerido × ${rotuloCategoria(categoria)}'),
-        subtitle: Text(
-          [
-            ?descricao,
-            if (registrado > 0) '$registrado já registrado(s) na sala',
-          ].join('\n'),
-        ),
-        isThreeLine: descricao != null && registrado > 0,
-        trailing: TextButton.icon(
-          onPressed: aoAdicionar,
-          icon: const Icon(Icons.add),
-          label: const Text('Adicionar'),
-        ),
+    final nome = rotuloCategoria(categoria);
+    final aMais = sugerido > registrado;
+    final quantos = aMais && registrado > 0 ? sugerido - registrado : sugerido;
+    final situacao = registrado == 0
+        ? 'não está registrada'
+        : aMais
+        ? '$registrado registrada(s), IA viu $sugerido'
+        : 'já registrado ✔';
+    return ListTile(
+      leading: Icon(
+        aMais ? Icons.auto_awesome : Icons.check_circle,
+        color: aMais ? corMarca : corVerificada,
       ),
+      title: Text(
+        '$quantos × $nome',
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text([?descricao, situacao].join('\n')),
+      isThreeLine: descricao != null,
+      trailing: aMais && aoAdicionar != null
+          ? FilledButton.tonalIcon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 36),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
+              onPressed: aoAdicionar,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Adicionar'),
+            )
+          : null,
     );
   }
 }

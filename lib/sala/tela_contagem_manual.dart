@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../api/cliente_api.dart';
 import '../api/conversoes.dart';
 import '../api/erros.dart';
+import '../app/tema.dart';
 import '../comum/widgets.dart';
 import '../inventarios/dados.dart';
+import 'pecas_sala.dart';
 import 'seletor_quantidade.dart';
 
 /// Contagem digitada pela pessoa, sem IA.
@@ -78,48 +80,99 @@ class _TelaContagemManualState extends ConsumerState<TelaContagemManual> {
   @override
   Widget build(BuildContext context) {
     final categorias = ref.watch(categoriasProvider);
+    final estado = ref.watch(estadoSalaProvider(widget.chave)).value;
     return Scaffold(
-      appBar: AppBar(title: const Text('Contagem manual')),
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Contar à mão'),
+            if (estado != null)
+              Text(
+                '${estado.sala.codigo} · ${estado.sala.nome}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+          ],
+        ),
+      ),
       body: ConteudoAssincrono(
         valor: categorias,
         aoRepetir: () => ref.invalidate(categoriasProvider),
-        construir: (lista) => ListView.separated(
-          padding: const EdgeInsets.only(bottom: 96),
-          itemCount: lista.length,
-          separatorBuilder: (_, _) => const Divider(height: 1),
-          itemBuilder: (context, i) {
-            final c = lista[i];
-            return ListTile(
-              title: Text(rotuloCategoria(c.nome)),
-              subtitle: Text(
-                c.regra,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              onTap: () => mostrarRegra(context, rotuloCategoria(c.nome), c),
-              trailing: SeletorQuantidade(
-                valor: _quantidades[c.nome] ?? 0,
-                aoMudar: (v) => setState(() => _quantidades[c.nome] = v),
-              ),
-            );
-          },
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: FilledButton(
-            onPressed: _enviando || !categorias.hasValue ? null : _enviar,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                _enviando
-                    ? 'Registrando...'
-                    : 'Registrar contagem ($_total bem(ns))',
+        construir: (lista) => ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          children: [
+            const TituloSecao('Quantos de cada tem na sala?'),
+            Card(
+              child: Column(
+                children: [
+                  for (final (i, c) in lista.indexed) ...[
+                    if (i > 0) const Divider(height: 1),
+                    InkWell(
+                      onTap: () =>
+                          mostrarRegra(context, rotuloCategoria(c.nome), c),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    rotuloCategoria(c.nome),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    c.regra,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            SeletorQuantidade(
+                              valor: _quantidades[c.nome] ?? 0,
+                              aoMudar: (v) =>
+                                  setState(() => _quantidades[c.nome] = v),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-          ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+              child: Text(
+                'Toque no nome para ver a regra inteira.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ],
         ),
+      ),
+      bottomNavigationBar: RodapeAcoes(
+        filhos: [
+          FilledButton(
+            onPressed: _enviando || !categorias.hasValue ? null : _enviar,
+            child: Text(
+              _enviando
+                  ? 'Registrando...'
+                  : (_total == 1
+                        ? 'Registrar 1 bem'
+                        : 'Registrar $_total bens'),
+            ),
+          ),
+        ],
       ),
     );
   }

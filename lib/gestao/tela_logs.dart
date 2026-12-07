@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventario_api/inventario_api.dart';
 
 import '../api/cliente_api.dart';
+import '../app/tema.dart';
 import '../comum/widgets.dart';
 import '../inventarios/dados.dart';
 import 'dados_gestao.dart';
@@ -95,6 +96,52 @@ const _acoes = <String, String>{
 String _nomeAcao(String acao) => _acoes[acao] ?? acao.replaceAll('_', ' ');
 
 String _dois(int n) => n.toString().padLeft(2, '0');
+
+/// Ícone e cor de cada tipo de ação, para bater o olho na lista.
+(IconData, Color) _iconeAcao(String acao) {
+  if (const {
+    'login_falhou',
+    'login_bloqueado',
+    'usuario_bloqueado',
+    'troca_senha_falhou',
+    'renovacao_reutilizada',
+    'login_senha_provisoria_vencida',
+  }.contains(acao)) {
+    return (Icons.warning_amber_rounded, corAtencao);
+  }
+  final icone = switch (acao) {
+    'sala_fechada' || 'unidade_fechada' => Icons.lock_outline,
+    'sala_reaberta' => Icons.lock_open,
+    'inventario_concluido' => Icons.flag_outlined,
+    'analise_solicitada' => Icons.auto_awesome_outlined,
+    'foto_enviada' || 'foto_baixada' => Icons.photo_outlined,
+    'login' => Icons.login,
+    'senha_trocada' || 'senha_provisoria' => Icons.key_outlined,
+    'usuario_criado' || 'usuario_alterado' => Icons.person_outline,
+    'leituras_recebidas' || 'leitura_cancelada' => Icons.qr_code_2,
+    'leitura_movida' => Icons.swap_horiz,
+    'pendencia_justificada' => Icons.fact_check_outlined,
+    'contagem_registrada' || 'contagem_ajustada' => Icons.exposure_outlined,
+    'relatorio_baixado' || 'exportacao_baixada' => Icons.file_download_outlined,
+    'base_importada' => Icons.upload_file_outlined,
+    'empresa_criada' ||
+    'empresa_alterada' ||
+    'unidade_criada' => Icons.apartment,
+    'sala_criada' || 'sala_alterada' => Icons.meeting_room_outlined,
+    'inventario_criado' => Icons.inventory_2_outlined,
+    _ => Icons.edit_outlined,
+  };
+  return (icone, corMarca);
+}
+
+/// Hora do registro; com o dia na frente quando não é de hoje.
+String _hora(DateTime quando) {
+  final d = quando.toLocal();
+  final hora = '${_dois(d.hour)}:${_dois(d.minute)}';
+  return DateUtils.isSameDay(d, DateTime.now())
+      ? hora
+      : '${_dois(d.day)}/${_dois(d.month)}\n$hora';
+}
 
 String _dataHora(DateTime quando) {
   final d = quando.toLocal();
@@ -202,7 +249,7 @@ class _TelaLogsState extends ConsumerState<TelaLogs> {
   }
 
   Future<void> _filtrarUsuario(List<UsuarioSaida> usuarios) async {
-    final r = await _escolher('Usuário', 'Todos os usuários', {
+    final r = await _escolher('Pessoa', 'Todas as pessoas', {
       for (final u in usuarios) u.id: u.nome,
     }, _filtro.usuarioId);
     if (r == null) return;
@@ -304,10 +351,16 @@ class _TelaLogsState extends ConsumerState<TelaLogs> {
     );
   }
 
-  Widget _chip(String rotulo, String? valor, VoidCallback? aoTocar) {
+  Widget _chip(
+    String rotulo,
+    IconData icone,
+    String? valor,
+    VoidCallback? aoTocar,
+  ) {
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsets.only(right: 6),
       child: FilterChip(
+        avatar: Icon(icone, size: 18),
         label: Text(valor ?? rotulo),
         selected: valor != null,
         onSelected: aoTocar == null ? null : (_) => aoTocar(),
@@ -335,7 +388,18 @@ class _TelaLogsState extends ConsumerState<TelaLogs> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Registros')),
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Registros'),
+            Text(
+              'Quem fez o quê',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -346,6 +410,7 @@ class _TelaLogsState extends ConsumerState<TelaLogs> {
               children: [
                 _chip(
                   'Empresa',
+                  Icons.apartment,
                   nomeDe(
                     empresas,
                     (e) => e.id == _filtro.empresaId,
@@ -355,6 +420,7 @@ class _TelaLogsState extends ConsumerState<TelaLogs> {
                 ),
                 _chip(
                   'Sala',
+                  Icons.meeting_room_outlined,
                   nomeDe(
                         salas,
                         (s) => s.id == _filtro.salaId,
@@ -382,7 +448,8 @@ class _TelaLogsState extends ConsumerState<TelaLogs> {
                 ),
                 if (!_ranking)
                   _chip(
-                    'Usuário',
+                    'Pessoa',
+                    Icons.person_outline,
                     nomeDe(
                           usuarios,
                           (u) => u.id == _filtro.usuarioId,
@@ -390,16 +457,19 @@ class _TelaLogsState extends ConsumerState<TelaLogs> {
                         ) ??
                         (_filtro.usuarioId != null &&
                                 _filtro.usuarioId == widget.inicial?.usuarioId
-                            ? widget.usuarioNome ?? 'Usuário'
+                            ? widget.usuarioNome ?? 'Pessoa'
                             : null),
                     () => _filtrarUsuario(usuarios),
                   ),
                 Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.only(right: 6),
                   child: InputChip(
+                    avatar: const Icon(Icons.calendar_today_outlined, size: 18),
                     label: Text(
                       _filtro.dia == null
-                          ? 'Data'
+                          ? 'Dia'
+                          : DateUtils.isSameDay(_filtro.dia, DateTime.now())
+                          ? 'Hoje'
                           : '${_dois(_filtro.dia!.day)}/'
                                 '${_dois(_filtro.dia!.month)}/${_filtro.dia!.year}',
                     ),
@@ -412,6 +482,7 @@ class _TelaLogsState extends ConsumerState<TelaLogs> {
                 ),
                 _chip(
                   'Ação',
+                  Icons.bolt_outlined,
                   _filtro.acao == null ? null : _nomeAcao(_filtro.acao!),
                   _filtrarAcao,
                 ),
@@ -422,14 +493,13 @@ class _TelaLogsState extends ConsumerState<TelaLogs> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: SegmentedButton<bool>(
               segments: const [
-                ButtonSegment(value: false, label: Text('Últimos registros')),
+                ButtonSegment(value: false, label: Text('Últimos')),
                 ButtonSegment(value: true, label: Text('Quem mais mudou')),
               ],
               selected: {_ranking},
               onSelectionChanged: (s) => setState(() => _ranking = s.single),
             ),
           ),
-          const Divider(height: 1),
           Expanded(child: _ranking ? _listaRanking() : _listaRegistros()),
         ],
       ),
@@ -447,31 +517,48 @@ class _TelaLogsState extends ConsumerState<TelaLogs> {
           if (lista.isEmpty) {
             return const ListaVazia('Nenhum registro com estes filtros.');
           }
-          return ListView.separated(
-            itemCount: lista.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (context, i) {
-              final r = lista[i];
-              return ListTile(
-                title: Text(_nomeAcao(r.acao)),
-                subtitle: Text(
-                  [
-                    r.usuarioNome ?? 'Sem usuário',
-                    ?r.empresaNome,
-                    ?r.salaNome,
-                  ].join(' · '),
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            children: [
+              Card(
+                child: Column(
+                  children: [
+                    for (final (i, r) in lista.indexed) ...[
+                      if (i > 0) const Divider(height: 1, indent: 56),
+                      _linhaRegistro(r),
+                    ],
+                  ],
                 ),
-                trailing: Text(
-                  _dataHora(r.quando).replaceFirst(' ', '\n'),
-                  textAlign: TextAlign.end,
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
-                onTap: () => _detalhes(r),
-              );
-            },
+              ),
+            ],
           );
         },
       ),
+    );
+  }
+
+  Widget _linhaRegistro(RegistroAuditoriaSaida r) {
+    final (icone, cor) = _iconeAcao(r.acao);
+    final detalhes = r.detalhes?.value;
+    final email = detalhes is Map ? detalhes['email'] : null;
+    return ListTile(
+      leading: Icon(icone, color: cor),
+      title: Text(
+        _nomeAcao(r.acao),
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text(
+        [
+          r.usuarioNome ?? (email is String ? email : 'Sem usuário'),
+          r.salaNome ?? r.empresaNome,
+        ].nonNulls.join(' · '),
+      ),
+      trailing: Text(
+        _hora(r.quando),
+        textAlign: TextAlign.end,
+        style: Theme.of(context).textTheme.labelSmall,
+      ),
+      onTap: () => _detalhes(r),
     );
   }
 

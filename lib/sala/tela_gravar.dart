@@ -141,106 +141,216 @@ class _TelaGravarState extends State<TelaGravar> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  /// Dica por cima da imagem, conforme o tempo de gravação.
+  String _dica(Duration decorrido) {
+    if (!_gravando) return 'Fique na porta e toque no botão vermelho.';
+    if (decorrido < duracaoMinimaVideo) {
+      return 'Continue girando devagar, mostrando a sala inteira.';
+    }
+    if (decorrido < duracaoMaximaVideo - const Duration(seconds: 10)) {
+      return 'Continue girando devagar… mostre embaixo das mesas. '
+          'Pode concluir quando voltar à porta.';
+    }
+    return 'Quase no limite: a gravação para sozinha em '
+        '${(duracaoMaximaVideo - decorrido).inSeconds} s.';
+  }
+
+  static String _tempo(Duration d) =>
+      '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
   @override
   Widget build(BuildContext context) {
     final camera = _camera;
     final decorrido = _relogio.elapsed;
-    final podeParar = decorrido >= duracaoMinimaVideo;
+    final podeParar = _gravando && decorrido >= duracaoMinimaVideo;
+    const branco = TextStyle(
+      color: Colors.white,
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+    );
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        title: const Text('Filmar a sala'),
-      ),
       body: _erro != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  _erro!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white),
-                ),
-              ),
-            )
-          : camera == null
-          ? const Center(child: CircularProgressIndicator())
-          : SafeArea(
-              child: Column(
+          ? SafeArea(
+              child: Stack(
                 children: [
-                  Expanded(child: Center(child: CameraPreview(camera))),
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        if (_gravando) ...[
-                          LinearProgressIndicator(
-                            value:
-                                decorrido.inMilliseconds /
-                                duracaoMaximaVideo.inMilliseconds,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            podeParar
-                                ? '${decorrido.inSeconds} s · pode parar '
-                                      '(máximo ${duracaoMaximaVideo.inSeconds} s)'
-                                : '${decorrido.inSeconds} s · continue até '
-                                      '${duracaoMinimaVideo.inSeconds} s, girando devagar',
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: OutlinedButton(
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: Colors.white,
-                                  ),
-                                  onPressed: () => _parar(usar: false),
-                                  child: const Text('Descartar'),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: FilledButton.icon(
-                                  onPressed: podeParar
-                                      ? () => _parar(usar: true)
-                                      : null,
-                                  icon: const Icon(Icons.stop),
-                                  label: const Text('Concluir'),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ] else ...[
-                          const Text(
-                            'Fique na porta e toque em gravar.',
-                            style: TextStyle(color: Colors.white),
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.red,
-                                foregroundColor: Colors.white,
-                              ),
-                              onPressed: _iniciar,
-                              icon: const Icon(Icons.fiber_manual_record),
-                              label: const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 12),
-                                child: Text('Gravar'),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
+                  const Align(
+                    alignment: Alignment.topLeft,
+                    child: CloseButton(color: Colors.white),
+                  ),
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        _erro!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white),
+                      ),
                     ),
                   ),
                 ],
               ),
+            )
+          : camera == null
+          ? const Center(child: CircularProgressIndicator())
+          : Stack(
+              fit: StackFit.expand,
+              children: [
+                Center(child: CameraPreview(camera)),
+                SafeArea(
+                  child: Column(
+                    children: [
+                      // Alto: fechar e o relógio da gravação.
+                      SizedBox(
+                        height: 56,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            if (!_gravando)
+                              const Align(
+                                alignment: Alignment.centerLeft,
+                                child: CloseButton(color: Colors.white),
+                              ),
+                            if (_gravando)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFD32F2F),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  '● REC ${_tempo(decorrido)}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      // Dica por cima da imagem.
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black54,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.threesixty,
+                              color: Color(0xFF8FD19E),
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _dica(decorrido),
+                                style: const TextStyle(color: Colors.white),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      // Embaixo: Descartar, botão de gravar e Concluir.
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 20),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _gravando
+                                  ? TextButton(
+                                      onPressed: () => _parar(usar: false),
+                                      child: const Text(
+                                        'Descartar',
+                                        style: branco,
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                            _BotaoGravar(
+                              gravando: _gravando,
+                              aoTocar: _gravando
+                                  ? (podeParar
+                                        ? () => _parar(usar: true)
+                                        : null)
+                                  : _iniciar,
+                            ),
+                            Expanded(
+                              child: _gravando
+                                  ? TextButton(
+                                      onPressed: podeParar
+                                          ? () => _parar(usar: true)
+                                          : null,
+                                      child: Text(
+                                        'Concluir',
+                                        style: branco.copyWith(
+                                          color: podeParar
+                                              ? Colors.white
+                                              : Colors.white38,
+                                        ),
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
+    );
+  }
+}
+
+/// Botão redondo de gravar: anel branco com círculo vermelho (parado) ou
+/// quadrado vermelho arredondado (gravando).
+class _BotaoGravar extends StatelessWidget {
+  const _BotaoGravar({required this.gravando, required this.aoTocar});
+
+  final bool gravando;
+  final VoidCallback? aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final tamanho = gravando ? 30.0 : 58.0;
+    return Semantics(
+      button: true,
+      label: gravando ? 'Concluir gravação' : 'Gravar',
+      child: GestureDetector(
+        onTap: aoTocar,
+        child: Container(
+          width: 78,
+          height: 78,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 5),
+          ),
+          alignment: Alignment.center,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: tamanho,
+            height: tamanho,
+            decoration: BoxDecoration(
+              color: const Color(0xFFD32F2F)
+                  .withValues(alpha: gravando && aoTocar == null ? .6 : 1),
+              borderRadius: BorderRadius.circular(gravando ? 7 : 29),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
