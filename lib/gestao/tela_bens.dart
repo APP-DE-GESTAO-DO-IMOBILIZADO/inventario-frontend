@@ -103,7 +103,7 @@ class _SalasDaEmpresa extends ConsumerWidget {
         return RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(salasDoInventarioProvider(inv.id));
-            await ref.refresh(_bensProvider(inv.id).future);
+            await ref.refresh(_bensProvider(inv.id).future).then((_) {});
           },
           child: ConteudoAssincrono(
             valor: salas,
