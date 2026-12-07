@@ -5,7 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../auth/sessao.dart';
 import '../auth/tela_login.dart';
 import '../auth/tela_trocar_senha.dart';
+import '../gestao/tela_estrutura.dart';
 import '../gestao/tela_faltas.dart';
+import '../gestao/tela_logs.dart';
+import '../gestao/tela_relatorio.dart';
+import '../gestao/tela_usuarios.dart';
 import '../inventarios/dados.dart';
 import '../inventarios/tela_inicio.dart';
 import '../inventarios/tela_inventarios.dart';
@@ -59,6 +63,22 @@ final rotasProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const TelaTrocarSenha(),
       ),
       GoRoute(path: '/', builder: (_, _) => const TelaInicio()),
+      GoRoute(path: '/usuarios', builder: (_, _) => const TelaUsuarios()),
+      GoRoute(path: '/registros', builder: (_, _) => const TelaLogs()),
+      GoRoute(
+        path: '/empresas/:empresa/estrutura',
+        builder: (_, s) => TelaEstrutura(
+          empresaId: s.pathParameters['empresa']!,
+          nomeEmpresa: s.uri.queryParameters['nome'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/empresas/:empresa/salas',
+        builder: (_, s) => TelaSalasDaEmpresa(
+          empresaId: s.pathParameters['empresa']!,
+          nomeEmpresa: s.uri.queryParameters['nome'] ?? 'Salas',
+        ),
+      ),
       GoRoute(
         path: '/empresas/:empresa/inventarios',
         builder: (_, s) => TelaInventarios(
@@ -71,6 +91,13 @@ final rotasProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => TelaSalas(
           inventarioId: s.pathParameters['inv']!,
           nomeInventario: s.uri.queryParameters['nome'] ?? 'Salas',
+        ),
+      ),
+      GoRoute(
+        path: '/inventarios/:inv/relatorio',
+        builder: (_, s) => TelaRelatorio(
+          inventarioId: s.pathParameters['inv']!,
+          nomeInventario: s.uri.queryParameters['nome'] ?? '',
         ),
       ),
       GoRoute(

@@ -82,9 +82,19 @@ class ListaVazia extends StatelessWidget {
   }
 }
 
-/// Nome de categoria para a tela: `cadeira_giratoria` vira "Cadeira giratoria".
-/// O texto vem do backend; o app só troca o sublinhado por espaço.
+/// Categorias cujo nome na tela não sai só de trocar o sublinhado por espaço
+/// (acento e sigla). Categoria nova no backend continua aparecendo, sem acento.
+const _rotulosCategoria = <String, String>{
+  'armario': 'Armário',
+  'cpu': 'CPU',
+  'projetor_tv': 'Projetor ou TV',
+  'eletrodomestico': 'Eletrodoméstico',
+};
+
+/// Nome de categoria para a tela: `ar_condicionado` vira "Ar condicionado".
 String rotuloCategoria(String categoria) {
+  final conhecido = _rotulosCategoria[categoria.trim().toLowerCase()];
+  if (conhecido != null) return conhecido;
   final texto = categoria.replaceAll('_', ' ').trim();
   if (texto.isEmpty) return categoria;
   return texto[0].toUpperCase() + texto.substring(1);

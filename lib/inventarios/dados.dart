@@ -8,6 +8,8 @@ import 'package:path_provider/path_provider.dart';
 
 import '../api/cliente_api.dart';
 import '../api/conversoes.dart';
+import '../auth/sessao.dart';
+import '../gestao/dados_gestao.dart';
 
 /// Sala dentro de um inventário.
 typedef ChaveSala = ({String inventarioId, String salaId});
@@ -21,6 +23,43 @@ final empresasProvider = FutureProvider.autoDispose<List<EmpresaSaida>>((
       .listarEmpresasV1EmpresasGet();
   return r.data!.toList();
 });
+
+/// Salas fechadas sobre o total, por empresa (barra da lista de empresas).
+final andamentoProvider =
+    FutureProvider.autoDispose<Map<String, AndamentoEmpresa>>((ref) async {
+      final r = await ref
+          .watch(clienteApiProvider)
+          .getCadastroApi()
+          .andamentoV1AndamentoGet();
+      return {for (final a in r.data!) a.empresaId: a};
+    });
+
+/// O inventário em que a empresa está trabalhando: o aberto mais recente. O app
+/// não mostra a lista de inventários; quem abre a empresa cai direto nas salas.
+/// Se a empresa ainda não tem nenhum, admin e gestor abrem o primeiro sem
+/// perguntar; para os outros perfis vem null.
+final inventarioAtualProvider = FutureProvider.autoDispose
+    .family<InventarioSaida?, String>((ref, empresaId) async {
+      final api = ref.watch(clienteApiProvider).getInventriosApi();
+      final r = await api.listarInventariosV1EmpresasEmpresaIdInventariosGet(
+        empresaId: empresaId,
+      );
+      final lista = r.data!.toList();
+      if (lista.isNotEmpty) {
+        return lista.firstWhere(
+          (i) => i.situacao == 'aberto',
+          orElse: () => lista.first,
+        );
+      }
+      if (!fazGestao(ref.read(sessaoProvider).usuario?.perfil)) return null;
+      final novo = await api.criarInventarioV1EmpresasEmpresaIdInventariosPost(
+        empresaId: empresaId,
+        inventarioNovo: InventarioNovo(
+          (b) => b..nome = 'Inventário ${DateTime.now().year}',
+        ),
+      );
+      return novo.data!;
+    });
 
 final inventariosProvider = FutureProvider.autoDispose
     .family<List<InventarioSaida>, String>((ref, empresaId) async {

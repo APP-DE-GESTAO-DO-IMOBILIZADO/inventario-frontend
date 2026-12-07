@@ -3,9 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventario_api/inventario_api.dart';
 
+import '../api/baixar.dart';
+import '../api/cliente_api.dart';
 import '../app/rotas.dart';
+import '../auth/sessao.dart';
 import '../comum/widgets.dart';
+import '../gestao/dados_gestao.dart';
 import '../inventarios/dados.dart';
+import 'bens_da_sala.dart';
 
 /// Situação de uma sala no inventário: contagem, leituras e pendências.
 /// Sem contagem ainda, oferece filmar a sala (IA) ou contar manualmente.
@@ -46,11 +51,100 @@ class _Corpo extends ConsumerWidget {
   final ChaveSala chave;
   final EstadoSala estado;
 
+  /// Fecha a sala. Bem contado e não registrado um a um não impede: a pessoa
+  /// confirma e a diferença fica anotada no relatório da sala.
+  Future<void> _fechar(
+    BuildContext context,
+    WidgetRef ref,
+    List<PendenciaSaida> abertas,
+  ) async {
+    final exigemAcao = abertas
+        .where((p) => p.tipo != 'falta_registro')
+        .toList();
+    if (exigemAcao.isNotEmpty) {
+      avisar(context, 'Resolva antes de fechar: ${exigemAcao.first.mensagem}');
+      return;
+    }
+    final semRegistro = abertas.fold<int>(
+      0,
+      (soma, p) => soma + (p.quantidade ?? 0),
+    );
+    final ok = await confirmar(
+      context,
+      titulo: 'Fechar a sala?',
+      texto: semRegistro == 0
+          ? 'Depois de fechada, a sala não aceita mais alterações.'
+          : '$semRegistro bem(ns) foram contados, mas não registrados um a '
+                'um. A sala fecha só com a contagem e isso fica anotado no '
+                'relatório. Depois de fechada, ela não aceita mais '
+                'alterações.',
+      acao: 'Fechar sala',
+    );
+    if (!ok || !context.mounted) return;
+    final api = ref.read(clienteApiProvider).getCampoApi();
+    await tentar(context, () async {
+      for (final p in abertas) {
+        await api
+            .justificarV1InventariosInventarioIdSalasSalaIdJustificativasPost(
+              inventarioId: chave.inventarioId,
+              salaId: chave.salaId,
+              justificativaEntrada: JustificativaEntrada(
+                (b) => b
+                  ..chavePendencia = p.chave
+                  ..codigo = 'outro'
+                  ..texto =
+                      'Conferido só pela contagem, sem registro individual '
+                      'dos bens.',
+              ),
+            );
+      }
+      await api.fecharV1InventariosInventarioIdSalasSalaIdFecharPost(
+        inventarioId: chave.inventarioId,
+        salaId: chave.salaId,
+        fecharSala: FecharSala(),
+      );
+    }, sucesso: 'Sala fechada.');
+    ref.invalidate(estadoSalaProvider(chave));
+  }
+
+  /// Reabre a sala fechada (admin e gestor), com o motivo gravado no registro.
+  Future<void> _reabrir(BuildContext context, WidgetRef ref) async {
+    final dados = await pedirCampos(
+      context,
+      titulo: 'Reabrir a sala',
+      confirmar: 'Reabrir',
+      campos: [
+        CampoTexto(
+          'motivo',
+          'Motivo',
+          ajuda: 'Fica guardado. O relatório antigo não é apagado.',
+          validar: (t) =>
+              t.length < 10 ? 'Explique em pelo menos 10 letras' : null,
+        ),
+      ],
+    );
+    if (dados == null || !context.mounted) return;
+    await tentar(
+      context,
+      () => ref
+          .read(clienteApiProvider)
+          .getCampoApi()
+          .reabrirV1InventariosInventarioIdSalasSalaIdReabrirPost(
+            inventarioId: chave.inventarioId,
+            salaId: chave.salaId,
+            reabrirSala: ReabrirSala((b) => b..motivo = dados['motivo']),
+          ),
+      sucesso: 'Sala reaberta.',
+    );
+    ref.invalidate(estadoSalaProvider(chave));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
     final contagem = estado.contagem;
     final abertas = estado.pendencias.where((p) => p.aberta).toList();
+    final gestao = fazGestao(ref.watch(sessaoProvider).usuario?.perfil);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -75,26 +169,76 @@ class _Corpo extends ConsumerWidget {
         else if (contagem != null)
           _CartaoContagem(contagem: contagem),
         const SizedBox(height: 8),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.qr_code_scanner),
-            title: Text('${estado.leituras.length} plaqueta(s) lida(s)'),
-            subtitle: const Text('A leitura de plaquetas entra na etapa 5.'),
-          ),
-        ),
+        CartaoBens(chave: chave, estado: estado),
         if (abertas.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text('Pendências', style: tema.textTheme.titleMedium),
+          Text('Falta resolver', style: tema.textTheme.titleMedium),
           for (final p in abertas)
-            Card(
-              child: ListTile(
-                leading: Icon(
-                  Icons.warning_amber,
-                  color: tema.colorScheme.error,
+            if (p.tipo == 'falta_registro')
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.playlist_add),
+                  title: Text(
+                    'Registrar ${p.quantidade ?? 1} '
+                    '${rotuloCategoria(p.categoria ?? '').toLowerCase()}',
+                  ),
+                  subtitle: const Text('Contado, mas ainda sem bem registrado'),
+                  trailing: TextButton(
+                    onPressed: () async {
+                      final ok = await adicionarBem(
+                        context,
+                        chave,
+                        categoria: p.categoria,
+                      );
+                      if (ok) ref.invalidate(estadoSalaProvider(chave));
+                    },
+                    child: const Text('Adicionar'),
+                  ),
                 ),
-                title: Text(p.mensagem),
+              )
+            else
+              Card(
+                child: ListTile(
+                  leading: Icon(
+                    Icons.warning_amber,
+                    color: tema.colorScheme.error,
+                  ),
+                  title: Text(p.mensagem),
+                ),
               ),
+        ],
+        if (estado.fechada) ...[
+          const SizedBox(height: 16),
+          FilledButton.tonalIcon(
+            onPressed: () => baixarEAbrir(
+              context,
+              ref,
+              caminho:
+                  '/v1/inventarios/${chave.inventarioId}/salas/'
+                  '${chave.salaId}/relatorio',
+              nomeArquivo: 'relatorio-${estado.sala.codigo}.xlsx',
             ),
+            icon: const Icon(Icons.description_outlined),
+            label: const Text('Baixar relatório da sala'),
+          ),
+        ],
+        if (estado.fechada && gestao) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => _reabrir(context, ref),
+            icon: const Icon(Icons.lock_open),
+            label: const Text('Reabrir sala'),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (contagem != null && !estado.fechada) ...[
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: () => _fechar(context, ref, abertas),
+            icon: const Icon(Icons.lock_outline),
+            label: const Text('Fechar sala'),
+          ),
+          const SizedBox(height: 16),
         ],
       ],
     );
