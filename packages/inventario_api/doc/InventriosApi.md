@@ -20,6 +20,7 @@ Method | HTTP request | Description
 [**listarInventariosV1EmpresasEmpresaIdInventariosGet**](InventriosApi.md#listarinventariosv1empresasempresaidinventariosget) | **GET** /v1/empresas/{empresa_id}/inventarios | Listar Inventarios
 [**obterV1InventariosInventarioIdGet**](InventriosApi.md#obterv1inventariosinventarioidget) | **GET** /v1/inventarios/{inventario_id} | Obter
 [**relatorioErrosV1InventariosInventarioIdBaseRelatorioErrosPost**](InventriosApi.md#relatorioerrosv1inventariosinventarioidbaserelatorioerrospost) | **POST** /v1/inventarios/{inventario_id}/base/relatorio-erros | Relatorio Erros
+[**unidadesFechadasV1InventariosInventarioIdUnidadesFechadasGet**](InventriosApi.md#unidadesfechadasv1inventariosinventarioidunidadesfechadasget) | **GET** /v1/inventarios/{inventario_id}/unidades/fechadas | Unidades Fechadas
 
 
 # **assistenteImportacaoV1InventariosInventarioIdBaseAssistentePost**
@@ -499,6 +500,49 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: multipart/form-data
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **unidadesFechadasV1InventariosInventarioIdUnidadesFechadasGet**
+> BuiltList<UnidadeFechadaInfo> unidadesFechadasV1InventariosInventarioIdUnidadesFechadasGet(inventarioId)
+
+Unidades Fechadas
+
+Unidades já fechadas neste inventário (relatório em .../unidades/{id}/relatorio).
+
+### Example
+```dart
+import 'package:inventario_api/api.dart';
+
+final api = InventarioApi().getInventriosApi();
+final String inventarioId = inventarioId_example; // String | 
+
+try {
+    final response = api.unidadesFechadasV1InventariosInventarioIdUnidadesFechadasGet(inventarioId);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling InventriosApi->unidadesFechadasV1InventariosInventarioIdUnidadesFechadasGet: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **inventarioId** | **String**|  | 
+
+### Return type
+
+[**BuiltList&lt;UnidadeFechadaInfo&gt;**](UnidadeFechadaInfo.md)
+
+### Authorization
+
+[HTTPBearer](../README.md#HTTPBearer)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
  - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

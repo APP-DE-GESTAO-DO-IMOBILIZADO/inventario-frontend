@@ -69,6 +69,116 @@ class TelaInicio extends ConsumerWidget {
     ref.invalidate(empresasProvider);
   }
 
+  /// Admin corrige a empresa: nome, descrição, autorização da IA e se está
+  /// ativa (desativada some para os outros perfis).
+  Future<void> _editarEmpresa(
+    BuildContext context,
+    WidgetRef ref,
+    EmpresaSaida empresa,
+  ) async {
+    final nome = TextEditingController(text: empresa.nome);
+    final descricao = TextEditingController(text: empresa.descricao ?? '');
+    final permitidos = empresa.provedoresPermitidos;
+    var comIa = permitidos == null || permitidos.contains('openrouter');
+    var ativa = empresa.ativo;
+    final form = GlobalKey<FormState>();
+    final salvar = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Editar empresa'),
+          content: Form(
+            key: form,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 4),
+                  TextFormField(
+                    controller: nome,
+                    decoration: const InputDecoration(
+                      labelText: 'Nome',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (v) =>
+                        (v ?? '').trim().length < 2 ? 'Preencha o nome' : null,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: descricao,
+                    decoration: const InputDecoration(
+                      labelText: 'Descrição (opcional)',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Contagem por IA autorizada'),
+                    subtitle: const Text(
+                      'O cliente autorizou enviar as fotos das salas para a IA.',
+                    ),
+                    value: comIa,
+                    onChanged: (v) => setState(() => comIa = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Empresa ativa'),
+                    subtitle: const Text(
+                      'Desativada some para todos, menos o administrador.',
+                    ),
+                    value: ativa,
+                    onChanged: (v) => setState(() => ativa = v),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (form.currentState!.validate()) {
+                  Navigator.pop(context, true);
+                }
+              },
+              child: const Text('Salvar'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final novoNome = nome.text.trim();
+    final novaDescricao = descricao.text.trim();
+    nome.dispose();
+    descricao.dispose();
+    if (salvar != true || !context.mounted) return;
+    await tentar(
+      context,
+      () => ref
+          .read(clienteApiProvider)
+          .getCadastroApi()
+          .alterarEmpresaV1EmpresasEmpresaIdPatch(
+            empresaId: empresa.id,
+            empresaAlteracao: EmpresaAlteracao((b) {
+              b
+                ..nome = novoNome
+                ..descricao = novaDescricao
+                ..ativo = ativa;
+              // Lista vazia = nenhum provedor autorizado (contagem só manual).
+              b.provedoresPermitidos.replace([
+                if (comIa) EmpresaAlteracaoProvedoresPermitidosEnum.openrouter,
+              ]);
+            }),
+          ),
+      sucesso: 'Empresa atualizada.',
+    );
+    ref.invalidate(empresasProvider);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final empresas = ref.watch(empresasProvider);
@@ -129,7 +239,13 @@ class TelaInicio extends ConsumerWidget {
                         _BarraEmpresa(andamento[e.id]!),
                     ],
                   ),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: admin
+                      ? IconButton(
+                          tooltip: 'Editar empresa',
+                          icon: const Icon(Icons.edit_outlined),
+                          onPressed: () => _editarEmpresa(context, ref, e),
+                        )
+                      : const Icon(Icons.chevron_right),
                   onTap: () async {
                     await context.push(
                       Uri(

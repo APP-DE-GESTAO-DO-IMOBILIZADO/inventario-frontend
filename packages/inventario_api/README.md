@@ -120,6 +120,7 @@ Class | Method | HTTP request | Description
 [*InventriosApi*](doc/InventriosApi.md) | [**listarInventariosV1EmpresasEmpresaIdInventariosGet**](doc/InventriosApi.md#listarinventariosv1empresasempresaidinventariosget) | **GET** /v1/empresas/{empresa_id}/inventarios | Listar Inventarios
 [*InventriosApi*](doc/InventriosApi.md) | [**obterV1InventariosInventarioIdGet**](doc/InventriosApi.md#obterv1inventariosinventarioidget) | **GET** /v1/inventarios/{inventario_id} | Obter
 [*InventriosApi*](doc/InventriosApi.md) | [**relatorioErrosV1InventariosInventarioIdBaseRelatorioErrosPost**](doc/InventriosApi.md#relatorioerrosv1inventariosinventarioidbaserelatorioerrospost) | **POST** /v1/inventarios/{inventario_id}/base/relatorio-erros | Relatorio Erros
+[*InventriosApi*](doc/InventriosApi.md) | [**unidadesFechadasV1InventariosInventarioIdUnidadesFechadasGet**](doc/InventriosApi.md#unidadesfechadasv1inventariosinventarioidunidadesfechadasget) | **GET** /v1/inventarios/{inventario_id}/unidades/fechadas | Unidades Fechadas
 [*UsuriosApi*](doc/UsuriosApi.md) | [**alterarUsuarioV1UsuariosUsuarioIdPatch**](doc/UsuriosApi.md#alterarusuariov1usuariosusuarioidpatch) | **PATCH** /v1/usuarios/{usuario_id} | Alterar Usuario
 [*UsuriosApi*](doc/UsuriosApi.md) | [**criarUsuarioV1UsuariosPost**](doc/UsuriosApi.md#criarusuariov1usuariospost) | **POST** /v1/usuarios | Criar Usuario
 [*UsuriosApi*](doc/UsuriosApi.md) | [**listarUsuariosV1UsuariosGet**](doc/UsuriosApi.md#listarusuariosv1usuariosget) | **GET** /v1/usuarios | Listar Usuarios
@@ -189,6 +190,7 @@ Class | Method | HTTP request | Description
  - [Tokens](doc/Tokens.md)
  - [TrocarSenhaEntrada](doc/TrocarSenhaEntrada.md)
  - [UnidadeFechada](doc/UnidadeFechada.md)
+ - [UnidadeFechadaInfo](doc/UnidadeFechadaInfo.md)
  - [UnidadeNova](doc/UnidadeNova.md)
  - [UnidadeSaida](doc/UnidadeSaida.md)
  - [UsuarioAlteracao](doc/UsuarioAlteracao.md)

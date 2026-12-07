@@ -99,6 +99,8 @@ class _TelaSugestoesState extends ConsumerState<TelaSugestoes> {
     }
     ref.invalidate(estadoSalaProvider(widget.chave));
     ref.invalidate(analisesDaSalaProvider(widget.chave));
+    ref.invalidate(salasDoInventarioProvider(widget.chave.inventarioId));
+    ref.invalidate(andamentoProvider);
     if (mounted) context.pop();
   }
 

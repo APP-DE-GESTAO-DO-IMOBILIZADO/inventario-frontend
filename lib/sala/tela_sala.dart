@@ -31,9 +31,10 @@ final analiseProvider = FutureProvider.autoDispose
 /// A sala no inventário: os bens registrados, a conferência do último vídeo,
 /// o calendário de verificações e o fechamento.
 ///
-/// Admin e gestor filmam quantas vezes quiserem e fecham a sala à mão. Os
-/// outros perfis filmam uma vez; a sala fecha sozinha quando todos os bens
-/// registrados aparecem no vídeo.
+/// Ciclo da sala: a pessoa abre a sala, filma e, quando todos os bens
+/// registrados aparecem no vídeo, a sala fecha sozinha como verificada. No dia
+/// seguinte ela pode ser aberta de novo. Admin e gestor filmam quantas vezes
+/// quiserem e fecham à mão; os outros perfis filmam uma vez por abertura.
 class TelaSala extends ConsumerWidget {
   const TelaSala({super.key, required this.chave});
 
@@ -149,6 +150,25 @@ class _Corpo extends ConsumerWidget {
     _atualizar(ref);
   }
 
+  /// Começa a verificação do dia: abre a sala que foi verificada antes.
+  Future<void> _abrirParaHoje(BuildContext context, WidgetRef ref) async {
+    await tentar(
+      context,
+      () => ref
+          .read(clienteApiProvider)
+          .getCampoApi()
+          .reabrirV1InventariosInventarioIdSalasSalaIdReabrirPost(
+            inventarioId: chave.inventarioId,
+            salaId: chave.salaId,
+            reabrirSala: ReabrirSala(
+              (b) => b..motivo = 'Abertura para a verificação do dia.',
+            ),
+          ),
+      sucesso: 'Sala aberta. Filme a sala para verificar.',
+    );
+    _atualizar(ref);
+  }
+
   Future<void> _ir(BuildContext context, WidgetRef ref, String resto) async {
     await context.push(caminhoSala(chave, resto));
     _atualizar(ref);
@@ -171,10 +191,29 @@ class _Corpo extends ConsumerWidget {
     final analise = pronta == null
         ? null
         : ref.watch(analiseProvider((chave: chave, id: pronta.id))).value;
-    // Vídeo que falhou não conta: quem filma uma vez pode tentar de novo.
+    // Quem não é da gestão filma uma vez por abertura da sala. Vídeo que
+    // falhou não conta: pode tentar de novo.
+    final abertaDesde = estado.abertaDesde;
     final jaFilmada = analises.any(
-      (a) => a.situacao != AnaliseSaidaSituacaoEnum.falhou,
+      (a) =>
+          a.situacao != AnaliseSaidaSituacaoEnum.falhou &&
+          (abertaDesde == null || !a.solicitadoEm.isBefore(abertaDesde)),
     );
+    // A sala pode ser aberta de novo quando foi verificada num dia anterior.
+    final fechadaEm = estado.fechamento?.assinadoEm.toLocal();
+    final hoje = DateUtils.dateOnly(DateTime.now());
+    final podeAbrirHoje =
+        fechadaEm != null && DateUtils.dateOnly(fechadaEm).isBefore(hoje);
+    // Vídeo desta abertura mostrou todos os bens registrados: a sala fecha
+    // sozinha como verificada (o fiscal só olha, não fecha).
+    final perfil = ref.watch(sessaoProvider).usuario?.perfil;
+    final fecharSozinha =
+        !estado.fechada &&
+        perfil != null &&
+        perfil != Perfil.fiscal &&
+        analise != null &&
+        (abertaDesde == null || !analise.solicitadoEm.isBefore(abertaDesde)) &&
+        tudoConferido(estado, analise);
     final podeFilmar = !estado.fechada && !analisando && (gestao || !jaFilmada);
     final faltaram = analise == null
         ? const <String, int>{}
@@ -199,6 +238,8 @@ class _Corpo extends ConsumerWidget {
               title: Text(aviso),
             ),
           ),
+        if (fecharSozinha)
+          _FecharSozinha(chave: chave, estado: estado, analise: analise),
         CartaoBens(chave: chave, estado: estado),
         for (final p in bloqueios)
           Card(
@@ -289,12 +330,28 @@ class _Corpo extends ConsumerWidget {
             label: const Text('Baixar relatório da sala'),
           ),
         ],
+        if (estado.fechada && podeAbrirHoje) ...[
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            onPressed: () => _abrirParaHoje(context, ref),
+            icon: const Icon(Icons.play_arrow),
+            label: const Text('Abrir sala para verificar hoje'),
+          ),
+        ] else if (estado.fechada && !gestao)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              'Verificada hoje. Amanhã ela pode ser aberta de novo.',
+              textAlign: TextAlign.center,
+              style: tema.textTheme.bodySmall,
+            ),
+          ),
         if (estado.fechada && gestao) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () => _reabrir(context, ref),
             icon: const Icon(Icons.lock_open),
-            label: const Text('Reabrir sala'),
+            label: const Text('Reabrir para corrigir'),
           ),
         ],
         const SizedBox(height: 16),
@@ -304,6 +361,67 @@ class _Corpo extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
       ],
+    );
+  }
+}
+
+/// Fecha a sala assim que aparece: todos os bens registrados estão no vídeo.
+/// Tenta uma vez por vídeo; se o servidor recusar, mostra o motivo.
+class _FecharSozinha extends ConsumerStatefulWidget {
+  const _FecharSozinha({
+    required this.chave,
+    required this.estado,
+    required this.analise,
+  });
+
+  final ChaveSala chave;
+  final EstadoSala estado;
+  final AnaliseSaida analise;
+
+  static final _tentados = <String>{};
+
+  @override
+  ConsumerState<_FecharSozinha> createState() => _FecharSozinhaState();
+}
+
+class _FecharSozinhaState extends ConsumerState<_FecharSozinha> {
+  @override
+  void initState() {
+    super.initState();
+    if (_FecharSozinha._tentados.add(widget.analise.id)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fechar());
+    }
+  }
+
+  Future<void> _fechar() async {
+    if (!mounted) return;
+    await tentar(
+      context,
+      () => fecharComOsBens(
+        ref.read(clienteApiProvider),
+        widget.chave,
+        widget.estado,
+        widget.analise,
+      ),
+      sucesso: 'Todos os bens apareceram no vídeo: sala verificada.',
+    );
+    ref.invalidate(estadoSalaProvider(widget.chave));
+    ref.invalidate(analisesDaSalaProvider(widget.chave));
+    ref.invalidate(salasDoInventarioProvider(widget.chave.inventarioId));
+    ref.invalidate(andamentoProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const Card(
+      child: ListTile(
+        leading: SizedBox.square(
+          dimension: 24,
+          child: CircularProgressIndicator(strokeWidth: 3),
+        ),
+        title: Text('Todos os bens apareceram no vídeo'),
+        subtitle: Text('Fechando a sala como verificada...'),
+      ),
     );
   }
 }

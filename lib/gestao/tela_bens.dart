@@ -8,6 +8,7 @@ import '../auth/sessao.dart';
 import '../comum/widgets.dart';
 import '../inventarios/dados.dart';
 import '../sala/bens_da_sala.dart';
+import '../sala/foto_do_bem.dart';
 import 'dados_gestao.dart';
 
 final _bensProvider = FutureProvider.autoDispose
@@ -184,6 +185,8 @@ class _TelaBensDaSala extends ConsumerWidget {
       inventarioId: inventarioId,
       bem: (
         id: bem.id,
+        salaId: bem.salaId,
+        fotoId: bem.fotoId,
         categoria: bem.categoria,
         codigo: bem.codigo,
         estado: bem.estado,
@@ -231,11 +234,13 @@ class _TelaBensDaSala extends ConsumerWidget {
                 ),
                 for (final b in daSala)
                   ListTile(
-                    leading: Icon(
-                      b.codigo == null
-                          ? Icons.label_off_outlined
-                          : Icons.qr_code_2,
-                    ),
+                    leading: b.fotoId != null
+                        ? MiniaturaFoto(b.fotoId!)
+                        : Icon(
+                            b.codigo == null
+                                ? Icons.label_off_outlined
+                                : Icons.qr_code_2,
+                          ),
                     title: Text(
                       (b.descricao ?? '').isNotEmpty
                           ? b.descricao!

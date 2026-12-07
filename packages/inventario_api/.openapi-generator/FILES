@@ -71,6 +71,7 @@ doc/SalaSaida.md
 doc/Tokens.md
 doc/TrocarSenhaEntrada.md
 doc/UnidadeFechada.md
+doc/UnidadeFechadaInfo.md
 doc/UnidadeNova.md
 doc/UnidadeSaida.md
 doc/UsuarioAlteracao.md
@@ -160,6 +161,7 @@ lib/src/model/sala_saida.dart
 lib/src/model/tokens.dart
 lib/src/model/trocar_senha_entrada.dart
 lib/src/model/unidade_fechada.dart
+lib/src/model/unidade_fechada_info.dart
 lib/src/model/unidade_nova.dart
 lib/src/model/unidade_saida.dart
 lib/src/model/usuario_alteracao.dart
@@ -238,6 +240,7 @@ test/sala_resumo_test.dart
 test/sala_saida_test.dart
 test/tokens_test.dart
 test/trocar_senha_entrada_test.dart
+test/unidade_fechada_info_test.dart
 test/unidade_fechada_test.dart
 test/unidade_nova_test.dart
 test/unidade_saida_test.dart

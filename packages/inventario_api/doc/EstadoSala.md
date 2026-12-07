@@ -11,6 +11,7 @@ Name | Type | Description | Notes
 **sala** | [**SalaResumo**](SalaResumo.md) |  | 
 **fechada** | **bool** |  | 
 **fechamento** | [**FechamentoInfo**](FechamentoInfo.md) |  | 
+**abertaDesde** | [**DateTime**](DateTime.md) |  | [optional] 
 **contagem** | [**ContagemVigente**](ContagemVigente.md) |  | 
 **leituras** | [**BuiltList&lt;LeituraSaida&gt;**](LeituraSaida.md) |  | 
 **conciliacao** | [**BuiltList&lt;LinhaConciliacaoSala&gt;**](LinhaConciliacaoSala.md) |  | 

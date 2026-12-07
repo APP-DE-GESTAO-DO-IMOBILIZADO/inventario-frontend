@@ -22,6 +22,11 @@ void main() {
       // TODO
     });
 
+    // DateTime abertaDesde
+    test('to test the property `abertaDesde`', () async {
+      // TODO
+    });
+
     // ContagemVigente contagem
     test('to test the property `contagem`', () async {
       // TODO

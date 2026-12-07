@@ -91,6 +91,7 @@ Serializers _$serializers =
           ..add(TokensTipoEnum.serializer)
           ..add(TrocarSenhaEntrada.serializer)
           ..add(UnidadeFechada.serializer)
+          ..add(UnidadeFechadaInfo.serializer)
           ..add(UnidadeNova.serializer)
           ..add(UnidadeSaida.serializer)
           ..add(UsuarioAlteracao.serializer)

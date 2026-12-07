@@ -16,6 +16,7 @@ part 'leitura_alteracao.g.dart';
 /// * [codigo] 
 /// * [estado] 
 /// * [descricao] 
+/// * [fotoId] 
 @BuiltValue()
 abstract class LeituraAlteracao implements Built<LeituraAlteracao, LeituraAlteracaoBuilder> {
   @BuiltValueField(wireName: r'categoria')
@@ -31,6 +32,9 @@ abstract class LeituraAlteracao implements Built<LeituraAlteracao, LeituraAltera
 
   @BuiltValueField(wireName: r'descricao')
   String? get descricao;
+
+  @BuiltValueField(wireName: r'foto_id')
+  String? get fotoId;
 
   LeituraAlteracao._();
 
@@ -80,6 +84,13 @@ class _$LeituraAlteracaoSerializer implements PrimitiveSerializer<LeituraAlterac
       yield r'descricao';
       yield serializers.serialize(
         object.descricao,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.fotoId != null) {
+      yield r'foto_id';
+      yield serializers.serialize(
+        object.fotoId,
         specifiedType: const FullType.nullable(String),
       );
     }
@@ -137,6 +148,14 @@ class _$LeituraAlteracaoSerializer implements PrimitiveSerializer<LeituraAlterac
           ) as String?;
           if (valueDes == null) continue;
           result.descricao = valueDes;
+          break;
+        case r'foto_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.fotoId = valueDes;
           break;
         default:
           unhandled.add(key);

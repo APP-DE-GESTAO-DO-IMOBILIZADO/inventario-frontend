@@ -96,5 +96,14 @@ void main() {
       // TODO
     });
 
+    // Unidades Fechadas
+    //
+    // Unidades já fechadas neste inventário (relatório em .../unidades/{id}/relatorio).
+    //
+    //Future<BuiltList<UnidadeFechadaInfo>> unidadesFechadasV1InventariosInventarioIdUnidadesFechadasGet(String inventarioId) async
+    test('test unidadesFechadasV1InventariosInventarioIdUnidadesFechadasGet', () async {
+      // TODO
+    });
+
   });
 }

@@ -75,6 +75,7 @@ import 'package:inventario_api/src/model/sala_saida.dart';
 import 'package:inventario_api/src/model/tokens.dart';
 import 'package:inventario_api/src/model/trocar_senha_entrada.dart';
 import 'package:inventario_api/src/model/unidade_fechada.dart';
+import 'package:inventario_api/src/model/unidade_fechada_info.dart';
 import 'package:inventario_api/src/model/unidade_nova.dart';
 import 'package:inventario_api/src/model/unidade_saida.dart';
 import 'package:inventario_api/src/model/usuario_alteracao.dart';
@@ -148,6 +149,7 @@ part 'serializers.g.dart';
   Tokens,
   TrocarSenhaEntrada,
   UnidadeFechada,
+  UnidadeFechadaInfo,
   UnidadeNova,
   UnidadeSaida,
   UsuarioAlteracao,
@@ -161,6 +163,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltMap, [FullType(String), FullType(String)]),
         () => MapBuilder<String, String>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(UnidadeFechadaInfo)]),
+        () => ListBuilder<UnidadeFechadaInfo>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(BemDaSala)]),

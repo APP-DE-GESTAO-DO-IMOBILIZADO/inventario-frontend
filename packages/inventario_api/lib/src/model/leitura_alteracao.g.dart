@@ -242,6 +242,8 @@ class _$LeituraAlteracao extends LeituraAlteracao {
   final LeituraAlteracaoEstadoEnum? estado;
   @override
   final String? descricao;
+  @override
+  final String? fotoId;
 
   factory _$LeituraAlteracao([
     void Function(LeituraAlteracaoBuilder)? updates,
@@ -252,6 +254,7 @@ class _$LeituraAlteracao extends LeituraAlteracao {
     this.codigo,
     this.estado,
     this.descricao,
+    this.fotoId,
   }) : super._();
   @override
   LeituraAlteracao rebuild(void Function(LeituraAlteracaoBuilder) updates) =>
@@ -268,7 +271,8 @@ class _$LeituraAlteracao extends LeituraAlteracao {
         categoria == other.categoria &&
         codigo == other.codigo &&
         estado == other.estado &&
-        descricao == other.descricao;
+        descricao == other.descricao &&
+        fotoId == other.fotoId;
   }
 
   @override
@@ -278,6 +282,7 @@ class _$LeituraAlteracao extends LeituraAlteracao {
     _$hash = $jc(_$hash, codigo.hashCode);
     _$hash = $jc(_$hash, estado.hashCode);
     _$hash = $jc(_$hash, descricao.hashCode);
+    _$hash = $jc(_$hash, fotoId.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -288,7 +293,8 @@ class _$LeituraAlteracao extends LeituraAlteracao {
           ..add('categoria', categoria)
           ..add('codigo', codigo)
           ..add('estado', estado)
-          ..add('descricao', descricao))
+          ..add('descricao', descricao)
+          ..add('fotoId', fotoId))
         .toString();
   }
 }
@@ -314,6 +320,10 @@ class LeituraAlteracaoBuilder
   String? get descricao => _$this._descricao;
   set descricao(String? descricao) => _$this._descricao = descricao;
 
+  String? _fotoId;
+  String? get fotoId => _$this._fotoId;
+  set fotoId(String? fotoId) => _$this._fotoId = fotoId;
+
   LeituraAlteracaoBuilder() {
     LeituraAlteracao._defaults(this);
   }
@@ -325,6 +335,7 @@ class LeituraAlteracaoBuilder
       _codigo = $v.codigo;
       _estado = $v.estado;
       _descricao = $v.descricao;
+      _fotoId = $v.fotoId;
       _$v = null;
     }
     return this;
@@ -351,6 +362,7 @@ class LeituraAlteracaoBuilder
           codigo: codigo,
           estado: estado,
           descricao: descricao,
+          fotoId: fotoId,
         );
     replace(_$result);
     return _$result;

@@ -27,5 +27,10 @@ void main() {
       // TODO
     });
 
+    // String fotoId
+    test('to test the property `fotoId`', () async {
+      // TODO
+    });
+
   });
 }

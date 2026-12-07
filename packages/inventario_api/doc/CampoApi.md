@@ -124,7 +124,7 @@ Name | Type | Description  | Notes
 
 Atividade Da Sala
 
-Calendário da sala: em quais dias do mês alguém mexeu nela (contagem, bem, foto, fechamento...). Todos os perfis veem os dias; quem mexeu, só admin e gestor.
+Calendário da sala: em quais dias do mês ela foi verificada (trabalho de campo: contagem, bem, foto, fechamento...). Todos os perfis veem os dias; quem mexeu, só admin e gestor.
 
 ### Example
 ```dart
@@ -532,7 +532,7 @@ Name | Type | Description  | Notes
 
 Reabrir
 
-Reabre uma sala fechada (só gestor ou admin, com motivo). O fechamento e o relatório anteriores ficam guardados; a sala volta a aceitar alterações e precisa ser fechada de novo, com relatório novo.
+Reabre uma sala fechada, com motivo. O fechamento e o relatório anteriores ficam guardados; a sala volta a aceitar alterações e precisa ser fechada de novo.  Admin e gestor reabrem a qualquer hora (correção). Os outros perfis abrem a sala para a verificação de um novo dia: só quando ela foi fechada num dia anterior.
 
 ### Example
 ```dart

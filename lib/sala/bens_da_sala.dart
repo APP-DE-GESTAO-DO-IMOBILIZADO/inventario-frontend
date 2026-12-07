@@ -11,6 +11,7 @@ import '../auth/sessao.dart';
 import '../comum/widgets.dart';
 import '../gestao/dados_gestao.dart';
 import '../inventarios/dados.dart';
+import 'foto_do_bem.dart';
 
 /// Estado de conservação do bem, como aparece na tela.
 const rotulosEstado = <String, String>{
@@ -41,6 +42,8 @@ Future<bool> adicionarBem(
 /// Um bem já registrado, para corrigir.
 typedef BemExistente = ({
   String id,
+  String salaId,
+  String? fotoId,
   String categoria,
   String? codigo,
   String? estado,
@@ -56,7 +59,11 @@ Future<bool> editarBem(
 }) async {
   final salvou = await showDialog<bool>(
     context: context,
-    builder: (_) => _FormBem(inventarioId: inventarioId, existente: bem),
+    builder: (_) => _FormBem(
+      inventarioId: inventarioId,
+      salaId: bem.salaId,
+      existente: bem,
+    ),
   );
   return salvou == true;
 }
@@ -138,11 +145,13 @@ class CartaoBens extends ConsumerWidget {
             for (final bem in bens)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  bem.codigo == null
-                      ? Icons.label_off_outlined
-                      : Icons.qr_code_2,
-                ),
+                leading: bem.fotoId != null
+                    ? MiniaturaFoto(bem.fotoId!)
+                    : Icon(
+                        bem.codigo == null
+                            ? Icons.label_off_outlined
+                            : Icons.qr_code_2,
+                      ),
                 title: Text(_titulo(bem)),
                 onTap: !edita
                     ? null
@@ -152,6 +161,8 @@ class CartaoBens extends ConsumerWidget {
                           inventarioId: chave.inventarioId,
                           bem: (
                             id: bem.id,
+                            salaId: chave.salaId,
+                            fotoId: bem.fotoId,
                             categoria: bem.categoria,
                             codigo: bem.codigo,
                             estado: bem.estado,
@@ -204,7 +215,7 @@ class _FormBem extends ConsumerStatefulWidget {
 
   final String inventarioId;
 
-  /// Sala do bem novo. Na edição não precisa: o bem já tem sala.
+  /// Sala do bem (onde a foto é guardada).
   final String? salaId;
   final String? categoriaInicial;
 
@@ -226,6 +237,8 @@ class _FormBemState extends ConsumerState<_FormBem> {
   late String? _categoria =
       widget.existente?.categoria ?? widget.categoriaInicial;
   late String? _estado = widget.existente?.estado;
+  late String? _fotoId = widget.existente?.fotoId;
+  bool _enviandoFoto = false;
   bool _salvando = false;
   String? _erro;
 
@@ -243,6 +256,25 @@ class _FormBemState extends ConsumerState<_FormBem> {
     if (codigo != null) setState(() => _plaqueta.text = codigo);
   }
 
+  Future<void> _tirarFoto() async {
+    setState(() {
+      _enviandoFoto = true;
+      _erro = null;
+    });
+    try {
+      final id = await tirarFotoDoBem(
+        ref,
+        inventarioId: widget.inventarioId,
+        salaId: widget.salaId!,
+      );
+      if (id != null && mounted) setState(() => _fotoId = id);
+    } catch (e) {
+      if (mounted) setState(() => _erro = mensagemErro(e));
+    } finally {
+      if (mounted) setState(() => _enviandoFoto = false);
+    }
+  }
+
   Future<void> _salvarEdicao(BemExistente bem) async {
     final plaqueta = _plaqueta.text.trim();
     final descricao = _descricao.text.trim();
@@ -256,6 +288,7 @@ class _FormBemState extends ConsumerState<_FormBem> {
         a.estado = enumDoTexto<LeituraAlteracaoEstadoEnum>(_estado!);
       }
       if (descricao != (bem.descricao ?? '')) a.descricao = descricao;
+      if (_fotoId != null && _fotoId != bem.fotoId) a.fotoId = _fotoId;
     });
     await ref
         .read(clienteApiProvider)
@@ -301,6 +334,7 @@ class _FormBemState extends ConsumerState<_FormBem> {
                     ..registradoEm = DateTime.now().toUtc();
                   if (plaqueta.isNotEmpty) l.codigo = plaqueta;
                   if (descricao.isNotEmpty) l.descricao = descricao;
+                  if (_fotoId != null) l.fotoId = _fotoId;
                   if (_estado != null) {
                     l.estado = enumDoTexto<LeituraEntradaEstadoEnum>(_estado!);
                   }
@@ -397,6 +431,35 @@ class _FormBemState extends ConsumerState<_FormBem> {
                 ),
               ),
               const SizedBox(height: 16),
+              Row(
+                children: [
+                  if (_fotoId != null) ...[
+                    MiniaturaFoto(_fotoId!, tamanho: 56),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _enviandoFoto || widget.salaId == null
+                          ? null
+                          : _tirarFoto,
+                      icon: _enviandoFoto
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.photo_camera_outlined),
+                      label: Text(
+                        _enviandoFoto
+                            ? 'Enviando foto...'
+                            : (_fotoId == null
+                                  ? 'Tirar foto do bem'
+                                  : 'Trocar foto'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
               DropdownButtonFormField<String?>(
                 initialValue: _estado,
                 isExpanded: true,
@@ -430,7 +493,7 @@ class _FormBemState extends ConsumerState<_FormBem> {
           child: const Text('Cancelar'),
         ),
         FilledButton(
-          onPressed: _salvando ? null : _salvar,
+          onPressed: _salvando || _enviandoFoto ? null : _salvar,
           child: Text(
             _salvando
                 ? 'Salvando...'

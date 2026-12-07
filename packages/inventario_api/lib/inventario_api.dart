@@ -81,6 +81,7 @@ export 'package:inventario_api/src/model/sala_saida.dart';
 export 'package:inventario_api/src/model/tokens.dart';
 export 'package:inventario_api/src/model/trocar_senha_entrada.dart';
 export 'package:inventario_api/src/model/unidade_fechada.dart';
+export 'package:inventario_api/src/model/unidade_fechada_info.dart';
 export 'package:inventario_api/src/model/unidade_nova.dart';
 export 'package:inventario_api/src/model/unidade_saida.dart';
 export 'package:inventario_api/src/model/usuario_alteracao.dart';
