@@ -288,7 +288,7 @@ class TelaSalas extends ConsumerWidget {
 String textoSituacaoSala(SalaPainelSituacaoEnum s) => switch (s) {
   SalaPainelSituacaoEnum.naoIniciada => 'Não iniciada',
   SalaPainelSituacaoEnum.emAndamento => 'Em andamento',
-  SalaPainelSituacaoEnum.fechada => 'Fechada',
+  SalaPainelSituacaoEnum.fechada => 'Verificada',
   _ => s.name,
 };
 
@@ -301,7 +301,7 @@ class SeloSituacaoSala extends StatelessWidget {
   Widget build(BuildContext context) {
     final cores = Theme.of(context).colorScheme;
     final (icone, cor) = switch (situacao) {
-      SalaPainelSituacaoEnum.fechada => (Icons.lock, cores.primary),
+      SalaPainelSituacaoEnum.fechada => (Icons.verified, Colors.green.shade700),
       SalaPainelSituacaoEnum.emAndamento => (Icons.timelapse, cores.tertiary),
       _ => (Icons.radio_button_unchecked, cores.outline),
     };

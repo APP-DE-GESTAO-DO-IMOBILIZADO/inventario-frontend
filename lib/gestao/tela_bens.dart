@@ -124,7 +124,7 @@ class _SalasDaEmpresa extends ConsumerWidget {
                       child: ListTile(
                         leading: Icon(
                           s.situacao == SalaPainelSituacaoEnum.fechada
-                              ? Icons.lock
+                              ? Icons.verified
                               : Icons.meeting_room_outlined,
                         ),
                         title: Text('${s.codigo} · ${s.nome}'),

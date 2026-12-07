@@ -5,7 +5,6 @@ import 'package:inventario_api/inventario_api.dart';
 
 import '../api/baixar.dart';
 import '../api/cliente_api.dart';
-import '../api/conversoes.dart';
 import '../app/rotas.dart';
 import '../auth/sessao.dart';
 import '../comum/widgets.dart';
@@ -13,9 +12,10 @@ import '../gestao/dados_gestao.dart';
 import '../inventarios/dados.dart';
 import 'bens_da_sala.dart';
 import 'calendario_sala.dart';
+import 'fechar_sala.dart';
 
 /// Resultado completo de uma análise (a lista de análises não traz a contagem).
-final _analiseProvider = FutureProvider.autoDispose
+final analiseProvider = FutureProvider.autoDispose
     .family<AnaliseSaida, ({ChaveSala chave, String id})>((ref, a) async {
       final r = await ref
           .watch(clienteApiProvider)
@@ -28,12 +28,12 @@ final _analiseProvider = FutureProvider.autoDispose
       return r.data!;
     });
 
-const _motivoNaoRegistrada =
-    'Sugestão não registrada: ficou fora do inventário da sala.';
-const _motivoAlemDaSugestao = 'Bem registrado além do que foi sugerido.';
-
-/// A sala no inventário: os bens registrados, o calendário de verificações e
-/// o fechamento. As sugestões da IA aparecem logo depois de filmar.
+/// A sala no inventário: os bens registrados, a conferência do último vídeo,
+/// o calendário de verificações e o fechamento.
+///
+/// Admin e gestor filmam quantas vezes quiserem e fecham a sala à mão. Os
+/// outros perfis filmam uma vez; a sala fecha sozinha quando todos os bens
+/// registrados aparecem no vídeo.
 class TelaSala extends ConsumerWidget {
   const TelaSala({super.key, required this.chave});
 
@@ -76,120 +76,44 @@ class _Corpo extends ConsumerWidget {
     ref.invalidate(analisesDaSalaProvider(chave));
   }
 
-  Map<String, int> get _registrados {
-    final total = <String, int>{};
-    for (final bem in estado.leituras) {
-      total[bem.categoria] = (total[bem.categoria] ?? 0) + 1;
-    }
-    return total;
-  }
-
-  CampoApi _api(WidgetRef ref) => ref.read(clienteApiProvider).getCampoApi();
-
-  Future<void> _ajustar(
-    WidgetRef ref,
-    String categoria,
-    int quantidade,
-    String motivo,
-  ) => _api(ref).ajustarV1InventariosInventarioIdSalasSalaIdContagemAjustesPost(
-    inventarioId: chave.inventarioId,
-    salaId: chave.salaId,
-    ajusteContagem: AjusteContagem(
-      (b) => b
-        ..categoria = enumDoTexto<AjusteContagemCategoriaEnum>(categoria)
-        ..quantidade = quantidade
-        ..motivo = motivo,
-    ),
-  );
-
-  /// Fecha a sala com os bens registrados. Sugestão da IA que ninguém
-  /// registrou fica fora do inventário da sala, com o motivo guardado.
+  /// Fechamento à mão (admin e gestor), com os bens registrados.
   Future<void> _fechar(
     BuildContext context,
     WidgetRef ref, {
-    required List<PendenciaSaida> abertas,
     required AnaliseSaida? analise,
   }) async {
-    final bloqueios = abertas
-        .where((p) => p.tipo != 'falta_registro' && p.tipo != 'contagem_abaixo')
+    final bloqueios = estado.pendencias
+        .where(
+          (p) =>
+              p.aberta &&
+              p.tipo != 'falta_registro' &&
+              p.tipo != 'contagem_abaixo',
+        )
         .toList();
     if (bloqueios.isNotEmpty) {
       avisar(context, 'Resolva antes de fechar: ${bloqueios.first.mensagem}');
       return;
     }
+    final faltaram = analise == null
+        ? const <String, int>{}
+        : faltaramNoVideo(estado, analise);
     final ok = await confirmar(
       context,
       titulo: 'Fechar a sala?',
       texto:
           'A sala fecha com os ${estado.leituras.length} bem(ns) '
-          'registrado(s). Sugestão da IA que não foi adicionada fica fora. '
-          'Depois de fechada, ela não aceita mais alterações.',
+          'registrado(s)'
+          '${faltaram.isEmpty ? '' : ', mesmo com ${_listar(faltaram)} que não apareceram no último vídeo'}'
+          '. Depois de fechada, ela não aceita mais alterações.',
       acao: 'Fechar sala',
     );
     if (!ok || !context.mounted) return;
-
-    final api = _api(ref);
-    final contagem = estado.contagem;
-    await tentar(context, () async {
-      if (contagem == null) {
-        // Primeira contagem da sala: o que foi registrado é o que vale.
-        final registrados = _registrados;
-        final sugerido = analise?.contagem?.toMap();
-        final Dados corpo;
-        if (analise != null && sugerido != null) {
-          final categorias = {...sugerido.keys, ...registrados.keys};
-          corpo = corpoContagemRevisada(
-            analiseId: analise.id,
-            contagem: {for (final c in categorias) c: registrados[c] ?? 0},
-            confirmadas: categorias,
-            motivos: {
-              for (final c in categorias)
-                if ((registrados[c] ?? 0) != (sugerido[c] ?? 0))
-                  c: (registrados[c] ?? 0) > (sugerido[c] ?? 0)
-                      ? _motivoAlemDaSugestao
-                      : _motivoNaoRegistrada,
-            },
-          );
-        } else {
-          corpo = corpoContagemManual(registrados);
-        }
-        await api
-            .registrarContagemV1InventariosInventarioIdSalasSalaIdContagemPost(
-              inventarioId: chave.inventarioId,
-              salaId: chave.salaId,
-              dados: corpo,
-            );
-      } else {
-        // A contagem desce (sugestão não registrada) ou sobe (bem a mais)
-        // até ficar igual ao que está registrado.
-        for (final p in abertas) {
-          final categoria = p.categoria;
-          if (categoria == null) continue;
-          final atual = contagem.contagem[categoria] ?? 0;
-          final diferenca = p.quantidade ?? 0;
-          if (p.tipo == 'falta_registro') {
-            await _ajustar(
-              ref,
-              categoria,
-              atual - diferenca,
-              _motivoNaoRegistrada,
-            );
-          } else {
-            await _ajustar(
-              ref,
-              categoria,
-              atual + diferenca,
-              _motivoAlemDaSugestao,
-            );
-          }
-        }
-      }
-      await api.fecharV1InventariosInventarioIdSalasSalaIdFecharPost(
-        inventarioId: chave.inventarioId,
-        salaId: chave.salaId,
-        fecharSala: FecharSala(),
-      );
-    }, sucesso: 'Sala fechada.');
+    await tentar(
+      context,
+      () =>
+          fecharComOsBens(ref.read(clienteApiProvider), chave, estado, analise),
+      sucesso: 'Sala fechada.',
+    );
     _atualizar(ref);
   }
 
@@ -212,14 +136,17 @@ class _Corpo extends ConsumerWidget {
     if (dados == null || !context.mounted) return;
     await tentar(
       context,
-      () => _api(ref).reabrirV1InventariosInventarioIdSalasSalaIdReabrirPost(
-        inventarioId: chave.inventarioId,
-        salaId: chave.salaId,
-        reabrirSala: ReabrirSala((b) => b..motivo = dados['motivo']),
-      ),
+      () => ref
+          .read(clienteApiProvider)
+          .getCampoApi()
+          .reabrirV1InventariosInventarioIdSalasSalaIdReabrirPost(
+            inventarioId: chave.inventarioId,
+            salaId: chave.salaId,
+            reabrirSala: ReabrirSala((b) => b..motivo = dados['motivo']),
+          ),
       sucesso: 'Sala reaberta.',
     );
-    ref.invalidate(estadoSalaProvider(chave));
+    _atualizar(ref);
   }
 
   Future<void> _ir(BuildContext context, WidgetRef ref, String resto) async {
@@ -230,42 +157,41 @@ class _Corpo extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
-    final contagem = estado.contagem;
-    final abertas = estado.pendencias.where((p) => p.aberta).toList();
     final gestao = fazGestao(ref.watch(sessaoProvider).usuario?.perfil);
 
-    // Último vídeo da sala (enquanto ela não tem contagem gravada).
+    // Vídeos da sala neste inventário, do mais novo para o mais antigo.
     final analises = [
       ...ref.watch(analisesDaSalaProvider(chave)).value ?? <AnaliseSaida>[],
     ]..sort((a, b) => b.solicitadoEm.compareTo(a.solicitadoEm));
-    final ultima = contagem == null ? analises.firstOrNull : null;
-    final pronta = contagem == null
-        ? analises
-              .where((a) => a.situacao == AnaliseSaidaSituacaoEnum.concluida)
-              .firstOrNull
-        : null;
+    final ultima = analises.firstOrNull;
+    final analisando = ultima?.situacao == AnaliseSaidaSituacaoEnum.pendente;
+    final pronta = analises
+        .where((a) => a.situacao == AnaliseSaidaSituacaoEnum.concluida)
+        .firstOrNull;
     final analise = pronta == null
         ? null
-        : ref.watch(_analiseProvider((chave: chave, id: pronta.id))).value;
-    final analisando = ultima?.situacao == AnaliseSaidaSituacaoEnum.pendente;
-    final bloqueios = abertas
-        .where((p) => p.tipo != 'falta_registro' && p.tipo != 'contagem_abaixo')
+        : ref.watch(analiseProvider((chave: chave, id: pronta.id))).value;
+    // Vídeo que falhou não conta: quem filma uma vez pode tentar de novo.
+    final jaFilmada = analises.any(
+      (a) => a.situacao != AnaliseSaidaSituacaoEnum.falhou,
+    );
+    final podeFilmar = !estado.fechada && !analisando && (gestao || !jaFilmada);
+    final faltaram = analise == null
+        ? const <String, int>{}
+        : faltaramNoVideo(estado, analise);
+    final bloqueios = estado.pendencias
+        .where(
+          (p) =>
+              p.aberta &&
+              p.tipo != 'falta_registro' &&
+              p.tipo != 'contagem_abaixo',
+        )
         .toList();
-    final podeFechar =
-        !estado.fechada && (contagem != null || estado.leituras.isNotEmpty);
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (estado.fechada)
-          Card(
-            color: tema.colorScheme.primaryContainer,
-            child: const ListTile(
-              leading: Icon(Icons.lock),
-              title: Text('Sala fechada'),
-              subtitle: Text('Não aceita mais alterações.'),
-            ),
-          ),
+        if (estado.fechada) const _SeloVerificada(),
         for (final aviso in estado.avisos)
           Card(
             child: ListTile(
@@ -281,7 +207,31 @@ class _Corpo extends ConsumerWidget {
               title: Text(p.mensagem),
             ),
           ),
-        if (!estado.fechada && contagem == null) ...[
+        // Conferência do último vídeo com os bens registrados.
+        if (!estado.fechada && analise != null && estado.leituras.isNotEmpty)
+          Card(
+            child: ListTile(
+              leading: Icon(
+                faltaram.isEmpty ? Icons.check_circle : Icons.error_outline,
+                color: faltaram.isEmpty
+                    ? Colors.green.shade600
+                    : tema.colorScheme.error,
+              ),
+              title: Text(
+                faltaram.isEmpty
+                    ? 'Todos os bens apareceram no último vídeo'
+                    : 'Não apareceram no último vídeo: ${_listar(faltaram)}',
+              ),
+              subtitle: faltaram.isEmpty
+                  ? null
+                  : Text(
+                      gestao
+                          ? 'Filme de novo ou feche a sala mesmo assim.'
+                          : 'O gestor confere e fecha a sala.',
+                    ),
+            ),
+          ),
+        if (!estado.fechada) ...[
           const SizedBox(height: 8),
           if (ultima != null &&
               (analisando ||
@@ -292,26 +242,34 @@ class _Corpo extends ConsumerWidget {
               label: Text(
                 analisando
                     ? 'A IA está analisando o vídeo: acompanhar'
-                    : 'Ver sugestões do último vídeo',
+                    : 'Ver o resultado do último vídeo',
               ),
             ),
-          OutlinedButton.icon(
-            onPressed: analisando
-                ? null
-                : () => _ir(context, ref, 'orientacoes'),
-            icon: const Icon(Icons.videocam),
-            label: Text(
-              analises.isEmpty
-                  ? 'Filmar a sala para a IA sugerir os bens'
-                  : 'Filmar de novo',
+          if (podeFilmar)
+            OutlinedButton.icon(
+              onPressed: () => _ir(context, ref, 'orientacoes'),
+              icon: const Icon(Icons.videocam),
+              label: Text(
+                analises.isEmpty ? 'Filmar a sala' : 'Filmar de novo',
+              ),
+            )
+          else if (!analisando && jaFilmada && !gestao)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'Esta sala já foi filmada. Para filmar de novo, peça ao '
+                'gestor.',
+                textAlign: TextAlign.center,
+                style: tema.textTheme.bodySmall,
+              ),
             ),
-          ),
         ],
-        if (podeFechar) ...[
+        if (!estado.fechada &&
+            gestao &&
+            (estado.contagem != null || estado.leituras.isNotEmpty)) ...[
           const SizedBox(height: 16),
           FilledButton.icon(
-            onPressed: () =>
-                _fechar(context, ref, abertas: abertas, analise: analise),
+            onPressed: () => _fechar(context, ref, analise: analise),
             icon: const Icon(Icons.lock_outline),
             label: const Text('Fechar sala'),
           ),
@@ -346,6 +304,36 @@ class _Corpo extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
       ],
+    );
+  }
+}
+
+/// "2 × Monitor, 1 × Mesa".
+String _listar(Map<String, int> itens) => itens.entries
+    .map((e) => '${e.value} × ${rotuloCategoria(e.key)}')
+    .join(', ');
+
+/// Selo da sala conferida e fechada.
+class _SeloVerificada extends StatelessWidget {
+  const _SeloVerificada();
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: Colors.green.shade50,
+      child: ListTile(
+        leading: Icon(Icons.verified, color: Colors.green.shade700, size: 32),
+        title: Text(
+          'Sala verificada',
+          style: TextStyle(
+            color: Colors.green.shade900,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        subtitle: const Text(
+          'Conferida e fechada. Não aceita mais alterações.',
+        ),
+      ),
     );
   }
 }

@@ -10,10 +10,13 @@ import '../api/erros.dart';
 import '../comum/widgets.dart';
 import '../inventarios/dados.dart';
 import 'bens_da_sala.dart';
+import 'fechar_sala.dart';
 
-/// Aparece logo depois de gravar o vídeo: espera a IA terminar e mostra o que
-/// ela viu na sala. É só sugestão: cada item tem "Adicionar" e o resto pode
-/// ser ignorado. "Concluir" volta para a sala.
+/// Aparece logo depois de gravar o vídeo: espera a IA terminar, diz se todos
+/// os bens registrados apareceram e sugere o que mais ela viu (cada item com
+/// "Adicionar"; o resto pode ser ignorado). Ao concluir, se tudo o que está
+/// registrado apareceu no vídeo, a sala fecha sozinha e ganha o selo de
+/// verificada.
 class TelaSugestoes extends ConsumerStatefulWidget {
   const TelaSugestoes({
     super.key,
@@ -34,6 +37,7 @@ class _TelaSugestoesState extends ConsumerState<TelaSugestoes> {
   AnaliseSaida? _analise;
   String? _erro;
   Timer? _proxima;
+  bool _concluindo = false;
 
   @override
   void initState() {
@@ -73,30 +77,57 @@ class _TelaSugestoesState extends ConsumerState<TelaSugestoes> {
     }
   }
 
-  void _concluir() {
+  Future<void> _concluir() async {
+    if (_concluindo) return;
+    setState(() => _concluindo = true);
+    final mensageiro = ScaffoldMessenger.of(context);
+    final estado = ref.read(estadoSalaProvider(widget.chave)).value;
+    if (estado != null && !estado.fechada && tudoConferido(estado, _analise)) {
+      try {
+        await fecharComOsBens(
+          ref.read(clienteApiProvider),
+          widget.chave,
+          estado,
+          _analise,
+        );
+        mensageiro.showSnackBar(
+          const SnackBar(content: Text('Sala verificada e fechada.')),
+        );
+      } catch (e) {
+        mensageiro.showSnackBar(SnackBar(content: Text(mensagemErro(e))));
+      }
+    }
     ref.invalidate(estadoSalaProvider(widget.chave));
     ref.invalidate(analisesDaSalaProvider(widget.chave));
-    context.pop();
+    if (mounted) context.pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final analise = _analise;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Sugestões da IA')),
-      body: switch (analise?.situacao) {
-        AnaliseSaidaSituacaoEnum.concluida => _sugestoes(analise!),
-        AnaliseSaidaSituacaoEnum.falhou => _falhou(analise!),
-        _ => _esperando(),
+    return PopScope(
+      // Voltar pelo botão do celular também conclui (e fecha a sala se for o
+      // caso).
+      canPop: false,
+      onPopInvokedWithResult: (saiu, _) {
+        if (!saiu) _concluir();
       },
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: FilledButton(
-            onPressed: _concluir,
-            child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Text('Concluir'),
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Resultado do vídeo')),
+        body: switch (analise?.situacao) {
+          AnaliseSaidaSituacaoEnum.concluida => _sugestoes(analise!),
+          AnaliseSaidaSituacaoEnum.falhou => _falhou(analise!),
+          _ => _esperando(),
+        },
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: FilledButton(
+              onPressed: _concluindo ? null : _concluir,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(_concluindo ? 'Concluindo...' : 'Concluir'),
+              ),
             ),
           ),
         ),
@@ -169,9 +200,36 @@ class _TelaSugestoesState extends ConsumerState<TelaSugestoes> {
         'na sala.',
       );
     }
+    final faltaram = estado == null
+        ? const <String, int>{}
+        : faltaramNoVideo(estado, analise);
+    final temBens = (estado?.leituras.length ?? 0) > 0;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (temBens)
+          Card(
+            color: faltaram.isEmpty ? Colors.green.shade50 : null,
+            child: ListTile(
+              leading: Icon(
+                faltaram.isEmpty ? Icons.verified : Icons.error_outline,
+                color: faltaram.isEmpty
+                    ? Colors.green.shade700
+                    : tema.colorScheme.error,
+              ),
+              title: Text(
+                faltaram.isEmpty
+                    ? 'Todos os bens registrados apareceram no vídeo'
+                    : 'Não apareceram no vídeo: ${faltaram.entries.map((e) => '${e.value} × ${rotuloCategoria(e.key)}').join(', ')}',
+              ),
+              subtitle: Text(
+                faltaram.isEmpty
+                    ? 'Ao concluir, a sala fecha sozinha como verificada.'
+                    : 'A sala continua aberta para o gestor conferir.',
+              ),
+            ),
+          ),
+        const SizedBox(height: 8),
         Row(
           children: [
             Icon(Icons.auto_awesome, color: tema.colorScheme.primary),
