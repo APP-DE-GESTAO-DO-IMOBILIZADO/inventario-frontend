@@ -14,6 +14,8 @@ class _$EmpresaSaida extends EmpresaSaida {
   @override
   final String? cnpj;
   @override
+  final String? descricao;
+  @override
   final BuiltList<String>? provedoresPermitidos;
   @override
   final int? retencaoDias;
@@ -27,6 +29,7 @@ class _$EmpresaSaida extends EmpresaSaida {
     required this.id,
     required this.nome,
     this.cnpj,
+    this.descricao,
     this.provedoresPermitidos,
     this.retencaoDias,
     required this.ativo,
@@ -45,6 +48,7 @@ class _$EmpresaSaida extends EmpresaSaida {
         id == other.id &&
         nome == other.nome &&
         cnpj == other.cnpj &&
+        descricao == other.descricao &&
         provedoresPermitidos == other.provedoresPermitidos &&
         retencaoDias == other.retencaoDias &&
         ativo == other.ativo;
@@ -56,6 +60,7 @@ class _$EmpresaSaida extends EmpresaSaida {
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, nome.hashCode);
     _$hash = $jc(_$hash, cnpj.hashCode);
+    _$hash = $jc(_$hash, descricao.hashCode);
     _$hash = $jc(_$hash, provedoresPermitidos.hashCode);
     _$hash = $jc(_$hash, retencaoDias.hashCode);
     _$hash = $jc(_$hash, ativo.hashCode);
@@ -69,6 +74,7 @@ class _$EmpresaSaida extends EmpresaSaida {
           ..add('id', id)
           ..add('nome', nome)
           ..add('cnpj', cnpj)
+          ..add('descricao', descricao)
           ..add('provedoresPermitidos', provedoresPermitidos)
           ..add('retencaoDias', retencaoDias)
           ..add('ativo', ativo))
@@ -91,6 +97,10 @@ class EmpresaSaidaBuilder
   String? _cnpj;
   String? get cnpj => _$this._cnpj;
   set cnpj(String? cnpj) => _$this._cnpj = cnpj;
+
+  String? _descricao;
+  String? get descricao => _$this._descricao;
+  set descricao(String? descricao) => _$this._descricao = descricao;
 
   ListBuilder<String>? _provedoresPermitidos;
   ListBuilder<String> get provedoresPermitidos =>
@@ -116,6 +126,7 @@ class EmpresaSaidaBuilder
       _id = $v.id;
       _nome = $v.nome;
       _cnpj = $v.cnpj;
+      _descricao = $v.descricao;
       _provedoresPermitidos = $v.provedoresPermitidos?.toBuilder();
       _retencaoDias = $v.retencaoDias;
       _ativo = $v.ativo;
@@ -154,6 +165,7 @@ class EmpresaSaidaBuilder
               'nome',
             ),
             cnpj: cnpj,
+            descricao: descricao,
             provedoresPermitidos: _provedoresPermitidos?.build(),
             retencaoDias: retencaoDias,
             ativo: BuiltValueNullFieldError.checkNotNull(

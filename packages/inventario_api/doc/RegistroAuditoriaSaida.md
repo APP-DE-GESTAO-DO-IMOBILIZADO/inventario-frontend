@@ -10,7 +10,11 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **quando** | [**DateTime**](DateTime.md) |  | 
 **usuarioId** | **String** |  | 
+**usuarioNome** | **String** |  | 
 **empresaId** | **String** |  | 
+**empresaNome** | **String** |  | 
+**salaId** | **String** |  | 
+**salaNome** | **String** |  | 
 **acao** | **String** |  | 
 **recurso** | **String** |  | 
 **recursoId** | **String** |  | 

@@ -19,8 +19,10 @@ import 'package:inventario_api/src/model/ajuste_historico.dart';
 import 'package:inventario_api/src/model/alerta_saida.dart';
 import 'package:inventario_api/src/model/analise_pedida.dart';
 import 'package:inventario_api/src/model/analise_saida.dart';
+import 'package:inventario_api/src/model/andamento_empresa.dart';
 import 'package:inventario_api/src/model/assistente_importacao.dart';
 import 'package:inventario_api/src/model/assistente_importacao_sugestao_mapeamento_value.dart';
+import 'package:inventario_api/src/model/atividade_usuario.dart';
 import 'package:inventario_api/src/model/base_importada.dart';
 import 'package:inventario_api/src/model/bem_sugerido.dart';
 import 'package:inventario_api/src/model/cancelar_leitura.dart';
@@ -86,8 +88,10 @@ part 'serializers.g.dart';
   AlertaSaida,
   AnalisePedida,
   AnaliseSaida,
+  AndamentoEmpresa,
   AssistenteImportacao,
   AssistenteImportacaoSugestaoMapeamentoValue,
+  AtividadeUsuario,
   BaseImportada,
   BemSugerido,
   CancelarLeitura,
@@ -147,20 +151,8 @@ part 'serializers.g.dart';
 ])
 Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(UnidadeSaida)]),
-        () => ListBuilder<UnidadeSaida>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltMap, [FullType(String), FullType(String)]),
         () => MapBuilder<String, String>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(UsuarioSaida)]),
-        () => ListBuilder<UsuarioSaida>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(CategoriaInfo)]),
-        () => ListBuilder<CategoriaInfo>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(EmpresaSaida)]),
@@ -171,20 +163,40 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<ResultadoLeitura>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(RegistroAuditoriaSaida)]),
-        () => ListBuilder<RegistroAuditoriaSaida>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(SalaSaida)]),
         () => ListBuilder<SalaSaida>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(SalaPainel)]),
-        () => ListBuilder<SalaPainel>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(InventarioSaida)]),
         () => ListBuilder<InventarioSaida>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(AndamentoEmpresa)]),
+        () => ListBuilder<AndamentoEmpresa>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(UnidadeSaida)]),
+        () => ListBuilder<UnidadeSaida>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(UsuarioSaida)]),
+        () => ListBuilder<UsuarioSaida>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(CategoriaInfo)]),
+        () => ListBuilder<CategoriaInfo>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(AtividadeUsuario)]),
+        () => ListBuilder<AtividadeUsuario>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(RegistroAuditoriaSaida)]),
+        () => ListBuilder<RegistroAuditoriaSaida>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(SalaPainel)]),
+        () => ListBuilder<SalaPainel>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AnaliseSaida)]),

@@ -11,15 +11,18 @@ part 'perfil.g.dart';
 
 class Perfil extends EnumClass {
 
-  /// RF-12. Admin = equipe da Carrera; gestor e inventariante = por empresa vinculada.
+  /// RF-12. Admin = equipe da Carrera; os outros = por empresa vinculada.
   @BuiltValueEnumConst(wireName: r'admin')
   static const Perfil admin = _$admin;
-  /// RF-12. Admin = equipe da Carrera; gestor e inventariante = por empresa vinculada.
+  /// RF-12. Admin = equipe da Carrera; os outros = por empresa vinculada.
   @BuiltValueEnumConst(wireName: r'gestor')
   static const Perfil gestor = _$gestor;
-  /// RF-12. Admin = equipe da Carrera; gestor e inventariante = por empresa vinculada.
+  /// RF-12. Admin = equipe da Carrera; os outros = por empresa vinculada.
   @BuiltValueEnumConst(wireName: r'inventariante')
   static const Perfil inventariante = _$inventariante;
+  /// RF-12. Admin = equipe da Carrera; os outros = por empresa vinculada.
+  @BuiltValueEnumConst(wireName: r'fiscal')
+  static const Perfil fiscal = _$fiscal;
 
   static Serializer<Perfil> get serializer => _$perfilSerializer;
 

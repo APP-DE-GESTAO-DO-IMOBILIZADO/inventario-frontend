@@ -7,8 +7,10 @@ doc/AjusteHistorico.md
 doc/AlertaSaida.md
 doc/AnalisePedida.md
 doc/AnaliseSaida.md
+doc/AndamentoEmpresa.md
 doc/AssistenteImportacao.md
 doc/AssistenteImportacaoSugestaoMapeamentoValue.md
+doc/AtividadeUsuario.md
 doc/AuditoriaApi.md
 doc/AutenticaoApi.md
 doc/BaseImportada.md
@@ -97,8 +99,10 @@ lib/src/model/ajuste_historico.dart
 lib/src/model/alerta_saida.dart
 lib/src/model/analise_pedida.dart
 lib/src/model/analise_saida.dart
+lib/src/model/andamento_empresa.dart
 lib/src/model/assistente_importacao.dart
 lib/src/model/assistente_importacao_sugestao_mapeamento_value.dart
+lib/src/model/atividade_usuario.dart
 lib/src/model/base_importada.dart
 lib/src/model/bem_sugerido.dart
 lib/src/model/cancelar_leitura.dart
@@ -163,8 +167,10 @@ test/ajuste_historico_test.dart
 test/alerta_saida_test.dart
 test/analise_pedida_test.dart
 test/analise_saida_test.dart
+test/andamento_empresa_test.dart
 test/assistente_importacao_sugestao_mapeamento_value_test.dart
 test/assistente_importacao_test.dart
+test/atividade_usuario_test.dart
 test/auditoria_api_test.dart
 test/autenticao_api_test.dart
 test/base_importada_test.dart

@@ -14,6 +14,7 @@ part 'empresa_nova.g.dart';
 /// Properties:
 /// * [nome] 
 /// * [cnpj] 
+/// * [descricao] 
 /// * [provedoresPermitidos] 
 /// * [retencaoDias] 
 @BuiltValue()
@@ -23,6 +24,9 @@ abstract class EmpresaNova implements Built<EmpresaNova, EmpresaNovaBuilder> {
 
   @BuiltValueField(wireName: r'cnpj')
   String? get cnpj;
+
+  @BuiltValueField(wireName: r'descricao')
+  String? get descricao;
 
   @BuiltValueField(wireName: r'provedores_permitidos')
   BuiltList<EmpresaNovaProvedoresPermitidosEnum>? get provedoresPermitidos;
@@ -63,6 +67,13 @@ class _$EmpresaNovaSerializer implements PrimitiveSerializer<EmpresaNova> {
       yield r'cnpj';
       yield serializers.serialize(
         object.cnpj,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.descricao != null) {
+      yield r'descricao';
+      yield serializers.serialize(
+        object.descricao,
         specifiedType: const FullType.nullable(String),
       );
     }
@@ -117,6 +128,14 @@ class _$EmpresaNovaSerializer implements PrimitiveSerializer<EmpresaNova> {
           ) as String?;
           if (valueDes == null) continue;
           result.cnpj = valueDes;
+          break;
+        case r'descricao':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.descricao = valueDes;
           break;
         case r'provedores_permitidos':
           final valueDes = serializers.deserialize(

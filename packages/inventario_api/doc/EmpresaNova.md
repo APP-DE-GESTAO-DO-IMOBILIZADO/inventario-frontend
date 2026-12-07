@@ -10,6 +10,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **nome** | **String** |  | 
 **cnpj** | **String** |  | [optional] 
+**descricao** | **String** |  | [optional] 
 **provedoresPermitidos** | **BuiltList&lt;String&gt;** |  | [optional] 
 **retencaoDias** | **int** |  | [optional] 
 

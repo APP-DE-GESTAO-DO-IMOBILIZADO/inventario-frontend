@@ -37,6 +37,11 @@ void main() {
       // TODO
     });
 
+    // DateTime senhaProvisoriaVenceEm
+    test('to test the property `senhaProvisoriaVenceEm`', () async {
+      // TODO
+    });
+
     // BuiltList<EmpresaResumo> empresas
     test('to test the property `empresas`', () async {
       // TODO

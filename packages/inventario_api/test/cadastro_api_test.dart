@@ -21,6 +21,15 @@ void main() {
       // TODO
     });
 
+    // Andamento
+    //
+    // Quantas salas já foram fechadas em cada empresa do usuário. Contam os inventários abertos; se todos já foram concluídos, o mais recente.
+    //
+    //Future<BuiltList<AndamentoEmpresa>> andamentoV1AndamentoGet() async
+    test('test andamentoV1AndamentoGet', () async {
+      // TODO
+    });
+
     // Criar Empresa
     //
     //Future<EmpresaSaida> criarEmpresaV1EmpresasPost(EmpresaNova empresaNova) async

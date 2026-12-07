@@ -14,7 +14,11 @@ part 'registro_auditoria_saida.g.dart';
 /// Properties:
 /// * [quando] 
 /// * [usuarioId] 
+/// * [usuarioNome] 
 /// * [empresaId] 
+/// * [empresaNome] 
+/// * [salaId] 
+/// * [salaNome] 
 /// * [acao] 
 /// * [recurso] 
 /// * [recursoId] 
@@ -28,8 +32,20 @@ abstract class RegistroAuditoriaSaida implements Built<RegistroAuditoriaSaida, R
   @BuiltValueField(wireName: r'usuario_id')
   String? get usuarioId;
 
+  @BuiltValueField(wireName: r'usuario_nome')
+  String? get usuarioNome;
+
   @BuiltValueField(wireName: r'empresa_id')
   String? get empresaId;
+
+  @BuiltValueField(wireName: r'empresa_nome')
+  String? get empresaNome;
+
+  @BuiltValueField(wireName: r'sala_id')
+  String? get salaId;
+
+  @BuiltValueField(wireName: r'sala_nome')
+  String? get salaNome;
 
   @BuiltValueField(wireName: r'acao')
   String get acao;
@@ -79,9 +95,29 @@ class _$RegistroAuditoriaSaidaSerializer implements PrimitiveSerializer<Registro
       object.usuarioId,
       specifiedType: const FullType.nullable(String),
     );
+    yield r'usuario_nome';
+    yield object.usuarioNome == null ? null : serializers.serialize(
+      object.usuarioNome,
+      specifiedType: const FullType.nullable(String),
+    );
     yield r'empresa_id';
     yield object.empresaId == null ? null : serializers.serialize(
       object.empresaId,
+      specifiedType: const FullType.nullable(String),
+    );
+    yield r'empresa_nome';
+    yield object.empresaNome == null ? null : serializers.serialize(
+      object.empresaNome,
+      specifiedType: const FullType.nullable(String),
+    );
+    yield r'sala_id';
+    yield object.salaId == null ? null : serializers.serialize(
+      object.salaId,
+      specifiedType: const FullType.nullable(String),
+    );
+    yield r'sala_nome';
+    yield object.salaNome == null ? null : serializers.serialize(
+      object.salaNome,
       specifiedType: const FullType.nullable(String),
     );
     yield r'acao';
@@ -147,6 +183,14 @@ class _$RegistroAuditoriaSaidaSerializer implements PrimitiveSerializer<Registro
           if (valueDes == null) continue;
           result.usuarioId = valueDes;
           break;
+        case r'usuario_nome':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.usuarioNome = valueDes;
+          break;
         case r'empresa_id':
           final valueDes = serializers.deserialize(
             value,
@@ -154,6 +198,30 @@ class _$RegistroAuditoriaSaidaSerializer implements PrimitiveSerializer<Registro
           ) as String?;
           if (valueDes == null) continue;
           result.empresaId = valueDes;
+          break;
+        case r'empresa_nome':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.empresaNome = valueDes;
+          break;
+        case r'sala_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.salaId = valueDes;
+          break;
+        case r'sala_nome':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.salaNome = valueDes;
           break;
         case r'acao':
           final valueDes = serializers.deserialize(

@@ -93,6 +93,8 @@ class _$EmpresaAlteracao extends EmpresaAlteracao {
   @override
   final String? nome;
   @override
+  final String? descricao;
+  @override
   final BuiltList<EmpresaAlteracaoProvedoresPermitidosEnum>?
   provedoresPermitidos;
   @override
@@ -106,6 +108,7 @@ class _$EmpresaAlteracao extends EmpresaAlteracao {
 
   _$EmpresaAlteracao._({
     this.nome,
+    this.descricao,
     this.provedoresPermitidos,
     this.retencaoDias,
     this.ativo,
@@ -123,6 +126,7 @@ class _$EmpresaAlteracao extends EmpresaAlteracao {
     if (identical(other, this)) return true;
     return other is EmpresaAlteracao &&
         nome == other.nome &&
+        descricao == other.descricao &&
         provedoresPermitidos == other.provedoresPermitidos &&
         retencaoDias == other.retencaoDias &&
         ativo == other.ativo;
@@ -132,6 +136,7 @@ class _$EmpresaAlteracao extends EmpresaAlteracao {
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, nome.hashCode);
+    _$hash = $jc(_$hash, descricao.hashCode);
     _$hash = $jc(_$hash, provedoresPermitidos.hashCode);
     _$hash = $jc(_$hash, retencaoDias.hashCode);
     _$hash = $jc(_$hash, ativo.hashCode);
@@ -143,6 +148,7 @@ class _$EmpresaAlteracao extends EmpresaAlteracao {
   String toString() {
     return (newBuiltValueToStringHelper(r'EmpresaAlteracao')
           ..add('nome', nome)
+          ..add('descricao', descricao)
           ..add('provedoresPermitidos', provedoresPermitidos)
           ..add('retencaoDias', retencaoDias)
           ..add('ativo', ativo))
@@ -157,6 +163,10 @@ class EmpresaAlteracaoBuilder
   String? _nome;
   String? get nome => _$this._nome;
   set nome(String? nome) => _$this._nome = nome;
+
+  String? _descricao;
+  String? get descricao => _$this._descricao;
+  set descricao(String? descricao) => _$this._descricao = descricao;
 
   ListBuilder<EmpresaAlteracaoProvedoresPermitidosEnum>? _provedoresPermitidos;
   ListBuilder<EmpresaAlteracaoProvedoresPermitidosEnum>
@@ -182,6 +192,7 @@ class EmpresaAlteracaoBuilder
     final $v = _$v;
     if ($v != null) {
       _nome = $v.nome;
+      _descricao = $v.descricao;
       _provedoresPermitidos = $v.provedoresPermitidos?.toBuilder();
       _retencaoDias = $v.retencaoDias;
       _ativo = $v.ativo;
@@ -210,6 +221,7 @@ class EmpresaAlteracaoBuilder
           _$v ??
           _$EmpresaAlteracao._(
             nome: nome,
+            descricao: descricao,
             provedoresPermitidos: _provedoresPermitidos?.build(),
             retencaoDias: retencaoDias,
             ativo: ativo,

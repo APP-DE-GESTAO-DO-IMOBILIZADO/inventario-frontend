@@ -95,6 +95,8 @@ class _$EmpresaNova extends EmpresaNova {
   @override
   final String? cnpj;
   @override
+  final String? descricao;
+  @override
   final BuiltList<EmpresaNovaProvedoresPermitidosEnum>? provedoresPermitidos;
   @override
   final int? retencaoDias;
@@ -105,6 +107,7 @@ class _$EmpresaNova extends EmpresaNova {
   _$EmpresaNova._({
     required this.nome,
     this.cnpj,
+    this.descricao,
     this.provedoresPermitidos,
     this.retencaoDias,
   }) : super._();
@@ -121,6 +124,7 @@ class _$EmpresaNova extends EmpresaNova {
     return other is EmpresaNova &&
         nome == other.nome &&
         cnpj == other.cnpj &&
+        descricao == other.descricao &&
         provedoresPermitidos == other.provedoresPermitidos &&
         retencaoDias == other.retencaoDias;
   }
@@ -130,6 +134,7 @@ class _$EmpresaNova extends EmpresaNova {
     var _$hash = 0;
     _$hash = $jc(_$hash, nome.hashCode);
     _$hash = $jc(_$hash, cnpj.hashCode);
+    _$hash = $jc(_$hash, descricao.hashCode);
     _$hash = $jc(_$hash, provedoresPermitidos.hashCode);
     _$hash = $jc(_$hash, retencaoDias.hashCode);
     _$hash = $jf(_$hash);
@@ -141,6 +146,7 @@ class _$EmpresaNova extends EmpresaNova {
     return (newBuiltValueToStringHelper(r'EmpresaNova')
           ..add('nome', nome)
           ..add('cnpj', cnpj)
+          ..add('descricao', descricao)
           ..add('provedoresPermitidos', provedoresPermitidos)
           ..add('retencaoDias', retencaoDias))
         .toString();
@@ -157,6 +163,10 @@ class EmpresaNovaBuilder implements Builder<EmpresaNova, EmpresaNovaBuilder> {
   String? _cnpj;
   String? get cnpj => _$this._cnpj;
   set cnpj(String? cnpj) => _$this._cnpj = cnpj;
+
+  String? _descricao;
+  String? get descricao => _$this._descricao;
+  set descricao(String? descricao) => _$this._descricao = descricao;
 
   ListBuilder<EmpresaNovaProvedoresPermitidosEnum>? _provedoresPermitidos;
   ListBuilder<EmpresaNovaProvedoresPermitidosEnum> get provedoresPermitidos =>
@@ -179,6 +189,7 @@ class EmpresaNovaBuilder implements Builder<EmpresaNova, EmpresaNovaBuilder> {
     if ($v != null) {
       _nome = $v.nome;
       _cnpj = $v.cnpj;
+      _descricao = $v.descricao;
       _provedoresPermitidos = $v.provedoresPermitidos?.toBuilder();
       _retencaoDias = $v.retencaoDias;
       _$v = null;
@@ -211,6 +222,7 @@ class EmpresaNovaBuilder implements Builder<EmpresaNova, EmpresaNovaBuilder> {
               'nome',
             ),
             cnpj: cnpj,
+            descricao: descricao,
             provedoresPermitidos: _provedoresPermitidos?.build(),
             retencaoDias: retencaoDias,
           );

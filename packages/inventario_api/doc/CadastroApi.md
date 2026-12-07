@@ -11,6 +11,7 @@ Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**alterarEmpresaV1EmpresasEmpresaIdPatch**](CadastroApi.md#alterarempresav1empresasempresaidpatch) | **PATCH** /v1/empresas/{empresa_id} | Alterar Empresa
 [**alterarSalaV1SalasSalaIdPatch**](CadastroApi.md#alterarsalav1salassalaidpatch) | **PATCH** /v1/salas/{sala_id} | Alterar Sala
+[**andamentoV1AndamentoGet**](CadastroApi.md#andamentov1andamentoget) | **GET** /v1/andamento | Andamento
 [**criarEmpresaV1EmpresasPost**](CadastroApi.md#criarempresav1empresaspost) | **POST** /v1/empresas | Criar Empresa
 [**criarSalaV1EmpresasEmpresaIdSalasPost**](CadastroApi.md#criarsalav1empresasempresaidsalaspost) | **POST** /v1/empresas/{empresa_id}/salas | Criar Sala
 [**criarUnidadeV1EmpresasEmpresaIdUnidadesPost**](CadastroApi.md#criarunidadev1empresasempresaidunidadespost) | **POST** /v1/empresas/{empresa_id}/unidades | Criar Unidade
@@ -103,6 +104,45 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **andamentoV1AndamentoGet**
+> BuiltList<AndamentoEmpresa> andamentoV1AndamentoGet()
+
+Andamento
+
+Quantas salas já foram fechadas em cada empresa do usuário. Contam os inventários abertos; se todos já foram concluídos, o mais recente.
+
+### Example
+```dart
+import 'package:inventario_api/api.dart';
+
+final api = InventarioApi().getCadastroApi();
+
+try {
+    final response = api.andamentoV1AndamentoGet();
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling CadastroApi->andamentoV1AndamentoGet: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**BuiltList&lt;AndamentoEmpresa&gt;**](AndamentoEmpresa.md)
+
+### Authorization
+
+[HTTPBearer](../README.md#HTTPBearer)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
  - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

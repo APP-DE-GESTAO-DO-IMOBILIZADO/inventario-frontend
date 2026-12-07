@@ -24,7 +24,7 @@ abstract class UsuarioAlteracao implements Built<UsuarioAlteracao, UsuarioAltera
 
   @BuiltValueField(wireName: r'perfil')
   Perfil? get perfil;
-  // enum perfilEnum {  admin,  gestor,  inventariante,  };
+  // enum perfilEnum {  admin,  gestor,  inventariante,  fiscal,  };
 
   @BuiltValueField(wireName: r'ativo')
   bool? get ativo;

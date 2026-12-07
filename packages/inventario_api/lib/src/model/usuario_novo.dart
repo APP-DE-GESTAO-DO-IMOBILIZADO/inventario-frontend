@@ -27,7 +27,7 @@ abstract class UsuarioNovo implements Built<UsuarioNovo, UsuarioNovoBuilder> {
 
   @BuiltValueField(wireName: r'perfil')
   Perfil get perfil;
-  // enum perfilEnum {  admin,  gestor,  inventariante,  };
+  // enum perfilEnum {  admin,  gestor,  inventariante,  fiscal,  };
 
   @BuiltValueField(wireName: r'empresas')
   BuiltList<String>? get empresas;

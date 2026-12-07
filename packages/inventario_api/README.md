@@ -49,13 +49,14 @@ import 'package:inventario_api/inventario_api.dart';
 
 final api = InventarioApi().getAuditoriaApi();
 final String empresaId = empresaId_example; // String | 
+final String salaId = salaId_example; // String | 
 final String acao = acao_example; // String | 
 final String usuarioId = usuarioId_example; // String | 
 final DateTime desde = 2013-10-20T19:20:30+01:00; // DateTime | 
 final int limite = 56; // int | 
 
 try {
-    final response = await api.consultarV1AuditoriaGet(empresaId, acao, usuarioId, desde, limite);
+    final response = await api.consultarV1AuditoriaGet(empresaId, salaId, acao, usuarioId, desde, limite);
     print(response);
 } catch on DioException (e) {
     print("Exception when calling AuditoriaApi->consultarV1AuditoriaGet: $e\n");
@@ -70,6 +71,7 @@ All URIs are relative to *http://localhost*
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 [*AuditoriaApi*](doc/AuditoriaApi.md) | [**consultarV1AuditoriaGet**](doc/AuditoriaApi.md#consultarv1auditoriaget) | **GET** /v1/auditoria | Consultar
+[*AuditoriaApi*](doc/AuditoriaApi.md) | [**quemMaisMudouV1AuditoriaUsuariosGet**](doc/AuditoriaApi.md#quemmaismudouv1auditoriausuariosget) | **GET** /v1/auditoria/usuarios | Quem Mais Mudou
 [*AutenticaoApi*](doc/AutenticaoApi.md) | [**euV1AuthEuGet**](doc/AutenticaoApi.md#euv1autheuget) | **GET** /v1/auth/eu | Eu
 [*AutenticaoApi*](doc/AutenticaoApi.md) | [**loginV1AuthLoginPost**](doc/AutenticaoApi.md#loginv1authloginpost) | **POST** /v1/auth/login | Login
 [*AutenticaoApi*](doc/AutenticaoApi.md) | [**renovarV1AuthRenovarPost**](doc/AutenticaoApi.md#renovarv1authrenovarpost) | **POST** /v1/auth/renovar | Renovar
@@ -77,6 +79,7 @@ Class | Method | HTTP request | Description
 [*AutenticaoApi*](doc/AutenticaoApi.md) | [**trocarSenhaV1AuthTrocarSenhaPost**](doc/AutenticaoApi.md#trocarsenhav1authtrocarsenhapost) | **POST** /v1/auth/trocar-senha | Trocar Senha
 [*CadastroApi*](doc/CadastroApi.md) | [**alterarEmpresaV1EmpresasEmpresaIdPatch**](doc/CadastroApi.md#alterarempresav1empresasempresaidpatch) | **PATCH** /v1/empresas/{empresa_id} | Alterar Empresa
 [*CadastroApi*](doc/CadastroApi.md) | [**alterarSalaV1SalasSalaIdPatch**](doc/CadastroApi.md#alterarsalav1salassalaidpatch) | **PATCH** /v1/salas/{sala_id} | Alterar Sala
+[*CadastroApi*](doc/CadastroApi.md) | [**andamentoV1AndamentoGet**](doc/CadastroApi.md#andamentov1andamentoget) | **GET** /v1/andamento | Andamento
 [*CadastroApi*](doc/CadastroApi.md) | [**criarEmpresaV1EmpresasPost**](doc/CadastroApi.md#criarempresav1empresaspost) | **POST** /v1/empresas | Criar Empresa
 [*CadastroApi*](doc/CadastroApi.md) | [**criarSalaV1EmpresasEmpresaIdSalasPost**](doc/CadastroApi.md#criarsalav1empresasempresaidsalaspost) | **POST** /v1/empresas/{empresa_id}/salas | Criar Sala
 [*CadastroApi*](doc/CadastroApi.md) | [**criarUnidadeV1EmpresasEmpresaIdUnidadesPost**](doc/CadastroApi.md#criarunidadev1empresasempresaidunidadespost) | **POST** /v1/empresas/{empresa_id}/unidades | Criar Unidade
@@ -126,8 +129,10 @@ Class | Method | HTTP request | Description
  - [AlertaSaida](doc/AlertaSaida.md)
  - [AnalisePedida](doc/AnalisePedida.md)
  - [AnaliseSaida](doc/AnaliseSaida.md)
+ - [AndamentoEmpresa](doc/AndamentoEmpresa.md)
  - [AssistenteImportacao](doc/AssistenteImportacao.md)
  - [AssistenteImportacaoSugestaoMapeamentoValue](doc/AssistenteImportacaoSugestaoMapeamentoValue.md)
+ - [AtividadeUsuario](doc/AtividadeUsuario.md)
  - [BaseImportada](doc/BaseImportada.md)
  - [BemSugerido](doc/BemSugerido.md)
  - [CancelarLeitura](doc/CancelarLeitura.md)
