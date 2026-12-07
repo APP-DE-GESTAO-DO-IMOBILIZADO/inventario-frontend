@@ -21,8 +21,8 @@ final _bensProvider = FutureProvider.autoDispose
       return r.data!.toList();
     });
 
-/// Os bens de cada sala, para todo mundo. Admin e gestor tocam num bem para
-/// corrigir (sala fechada precisa ser reaberta antes).
+/// Bens de cada sala, para todo mundo: escolhe a empresa nas bolinhas do alto,
+/// toca na sala e vê os bens dela. Admin e gestor tocam num bem para editar.
 class TelaBens extends ConsumerStatefulWidget {
   const TelaBens({super.key});
 
@@ -32,68 +32,48 @@ class TelaBens extends ConsumerStatefulWidget {
 
 class _TelaBensState extends ConsumerState<TelaBens> {
   String? _empresaId;
-  String _busca = '';
 
   @override
   Widget build(BuildContext context) {
     final empresas = ref.watch(empresasProvider);
-    final lista = (empresas.value ?? const <EmpresaSaida>[])
-        .where((e) => e.ativo)
-        .toList();
-    final empresaId = _empresaId ?? (lista.isNotEmpty ? lista.first.id : null);
     return Scaffold(
       appBar: AppBar(title: const Text('Bens')),
       drawer: const MenuApp(),
       body: ConteudoAssincrono(
         valor: empresas,
         aoRepetir: () => ref.invalidate(empresasProvider),
-        construir: (_) {
-          if (empresaId == null) {
+        construir: (todas) {
+          final lista = todas.where((e) => e.ativo).toList();
+          if (lista.isEmpty) {
             return const ListaVazia(
               'Nenhuma empresa vinculada ao seu usuário.',
             );
           }
+          final escolhida = lista.firstWhere(
+            (e) => e.id == _empresaId,
+            orElse: () => lista.first,
+          );
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: Row(
                   children: [
-                    if (lista.length > 1) ...[
-                      DropdownButtonFormField<String>(
-                        initialValue: empresaId,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Empresa',
-                          border: OutlineInputBorder(),
+                    for (final e in lista)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(e.nome),
+                          selected: e.id == escolhida.id,
+                          onSelected: (_) => setState(() => _empresaId = e.id),
                         ),
-                        items: [
-                          for (final e in lista)
-                            DropdownMenuItem(value: e.id, child: Text(e.nome)),
-                        ],
-                        onChanged: (v) => setState(() => _empresaId = v),
                       ),
-                      const SizedBox(height: 12),
-                    ],
-                    TextField(
-                      decoration: const InputDecoration(
-                        prefixIcon: Icon(Icons.search),
-                        hintText: 'Buscar por descrição, plaqueta ou sala',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                      onChanged: (t) =>
-                          setState(() => _busca = t.trim().toLowerCase()),
-                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: _ListaDaEmpresa(empresaId: empresaId, busca: _busca),
-              ),
+              Expanded(child: _SalasDaEmpresa(empresa: escolhida)),
             ],
           );
         },
@@ -102,34 +82,101 @@ class _TelaBensState extends ConsumerState<TelaBens> {
   }
 }
 
-class _ListaDaEmpresa extends ConsumerWidget {
-  const _ListaDaEmpresa({required this.empresaId, required this.busca});
+/// Uma linha por sala da empresa, com quantos bens ela tem.
+class _SalasDaEmpresa extends ConsumerWidget {
+  const _SalasDaEmpresa({required this.empresa});
 
-  final String empresaId;
-  final String busca;
+  final EmpresaSaida empresa;
 
-  bool _confere(BemDaSala b) {
-    if (busca.isEmpty) return true;
-    return [
-      b.descricao ?? '',
-      b.codigo ?? '',
-      rotuloCategoria(b.categoria),
-      b.salaCodigo,
-      b.salaNome,
-    ].any((t) => t.toLowerCase().contains(busca));
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final inventario = ref.watch(inventarioAtualProvider(empresa.id));
+    return ConteudoAssincrono(
+      valor: inventario,
+      aoRepetir: () => ref.invalidate(inventarioAtualProvider(empresa.id)),
+      construir: (inv) {
+        if (inv == null) {
+          return const ListaVazia('Esta empresa ainda não tem salas.');
+        }
+        final salas = ref.watch(salasDoInventarioProvider(inv.id));
+        final bens = ref.watch(_bensProvider(inv.id));
+        return RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(salasDoInventarioProvider(inv.id));
+            await ref.refresh(_bensProvider(inv.id).future);
+          },
+          child: ConteudoAssincrono(
+            valor: salas,
+            aoRepetir: () => ref.invalidate(salasDoInventarioProvider(inv.id)),
+            construir: (listaSalas) {
+              if (listaSalas.isEmpty) {
+                return const ListaVazia('Esta empresa ainda não tem salas.');
+              }
+              final quantos = <String, int>{};
+              for (final b in bens.value ?? const <BemDaSala>[]) {
+                quantos[b.salaId] = (quantos[b.salaId] ?? 0) + 1;
+              }
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                children: [
+                  for (final s in listaSalas)
+                    Card(
+                      child: ListTile(
+                        leading: Icon(
+                          s.situacao == SalaPainelSituacaoEnum.fechada
+                              ? Icons.lock
+                              : Icons.meeting_room_outlined,
+                        ),
+                        title: Text('${s.codigo} · ${s.nome}'),
+                        subtitle: Text(
+                          bens.hasValue
+                              ? '${quantos[s.id] ?? 0} bem(ns)'
+                              : 'Carregando...',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => _TelaBensDaSala(
+                              inventarioId: inv.id,
+                              salaId: s.id,
+                              titulo: '${s.codigo} · ${s.nome}',
+                              empresa: empresa.nome,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        );
+      },
+    );
   }
+}
+
+/// Os bens de uma sala. Admin e gestor tocam num bem para editar.
+class _TelaBensDaSala extends ConsumerWidget {
+  const _TelaBensDaSala({
+    required this.inventarioId,
+    required this.salaId,
+    required this.titulo,
+    required this.empresa,
+  });
+
+  final String inventarioId;
+  final String salaId;
+  final String titulo;
+  final String empresa;
 
   Future<void> _editar(
     BuildContext context,
     WidgetRef ref,
-    String inventarioId,
     BemDaSala bem,
   ) async {
     if (bem.salaFechada) {
-      avisar(
-        context,
-        'A sala ${bem.salaCodigo} está fechada. Reabra a sala para editar.',
-      );
+      avisar(context, 'A sala está fechada. Reabra a sala para editar.');
       return;
     }
     final ok = await editarBem(
@@ -148,97 +195,73 @@ class _ListaDaEmpresa extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final inventario = ref.watch(inventarioAtualProvider(empresaId));
-    final edita = fazGestao(ref.watch(sessaoProvider).usuario?.perfil);
     final tema = Theme.of(context);
-    return ConteudoAssincrono(
-      valor: inventario,
-      aoRepetir: () => ref.invalidate(inventarioAtualProvider(empresaId)),
-      construir: (inv) {
-        if (inv == null) {
-          return const ListaVazia('Esta empresa ainda não tem salas.');
-        }
-        final bens = ref.watch(_bensProvider(inv.id));
-        return RefreshIndicator(
-          onRefresh: () => ref.refresh(_bensProvider(inv.id).future),
-          child: ConteudoAssincrono(
-            valor: bens,
-            aoRepetir: () => ref.invalidate(_bensProvider(inv.id)),
-            construir: (todos) {
-              final filtrados = todos.where(_confere).toList();
-              if (todos.isEmpty) {
-                return const ListaVazia(
-                  'Nenhum bem registrado ainda. Os bens aparecem aqui quando '
-                  'são adicionados nas salas.',
-                );
-              }
-              if (filtrados.isEmpty) {
-                return const ListaVazia('Nenhum bem encontrado nessa busca.');
-              }
-              final salas = <String, List<BemDaSala>>{};
-              for (final b in filtrados) {
-                salas.putIfAbsent(b.salaId, () => []).add(b);
-              }
-              return ListView(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                    child: Text(
-                      '${filtrados.length} bem(ns) em ${salas.length} sala(s)'
-                      '${edita ? ' · toque num bem para editar' : ''}',
-                      style: tema.textTheme.bodySmall,
-                    ),
+    final edita = fazGestao(ref.watch(sessaoProvider).usuario?.perfil);
+    final bens = ref.watch(_bensProvider(inventarioId));
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(titulo),
+            Text(empresa, style: tema.textTheme.bodySmall),
+          ],
+        ),
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(_bensProvider(inventarioId).future),
+        child: ConteudoAssincrono(
+          valor: bens,
+          aoRepetir: () => ref.invalidate(_bensProvider(inventarioId)),
+          construir: (todos) {
+            final daSala = todos.where((b) => b.salaId == salaId).toList();
+            if (daSala.isEmpty) {
+              return const ListaVazia('Nenhum bem registrado nesta sala.');
+            }
+            return ListView(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: Text(
+                    '${daSala.length} bem(ns)'
+                    '${edita && !daSala.first.salaFechada ? ' · toque para editar' : ''}'
+                    '${daSala.first.salaFechada ? ' · sala fechada' : ''}',
+                    style: tema.textTheme.bodySmall,
                   ),
-                  for (final grupo in salas.values) ...[
-                    ListTile(
-                      tileColor: tema.colorScheme.surfaceContainerHighest,
-                      leading: Icon(
-                        grupo.first.salaFechada
-                            ? Icons.lock
-                            : Icons.meeting_room_outlined,
-                      ),
-                      title: Text(
-                        '${grupo.first.salaCodigo} · ${grupo.first.salaNome}',
-                      ),
-                      trailing: Text('${grupo.length}'),
+                ),
+                for (final b in daSala)
+                  ListTile(
+                    leading: Icon(
+                      b.codigo == null
+                          ? Icons.label_off_outlined
+                          : Icons.qr_code_2,
                     ),
-                    for (final b in grupo)
-                      ListTile(
-                        leading: Icon(
-                          b.codigo == null
-                              ? Icons.label_off_outlined
-                              : Icons.qr_code_2,
-                        ),
-                        title: Text(
-                          (b.descricao ?? '').isNotEmpty
-                              ? b.descricao!
-                              : rotuloCategoria(b.categoria),
-                        ),
-                        subtitle: Text(
-                          [
-                            rotuloCategoria(b.categoria),
-                            b.codigo == null
-                                ? 'Sem plaqueta'
-                                : 'Plaqueta ${b.codigo}',
-                            if (b.estado != null)
-                              rotulosEstado[b.estado] ?? b.estado!,
-                          ].join(' · '),
-                        ),
-                        trailing: edita
-                            ? const Icon(Icons.edit_outlined, size: 20)
-                            : null,
-                        onTap: edita
-                            ? () => _editar(context, ref, inv.id, b)
-                            : null,
-                      ),
-                  ],
-                  const SizedBox(height: 16),
-                ],
-              );
-            },
-          ),
-        );
-      },
+                    title: Text(
+                      (b.descricao ?? '').isNotEmpty
+                          ? b.descricao!
+                          : rotuloCategoria(b.categoria),
+                    ),
+                    subtitle: Text(
+                      [
+                        rotuloCategoria(b.categoria),
+                        b.codigo == null
+                            ? 'Sem plaqueta'
+                            : 'Plaqueta ${b.codigo}',
+                        if (b.estado != null)
+                          rotulosEstado[b.estado] ?? b.estado!,
+                      ].join(' · '),
+                    ),
+                    trailing: edita && !b.salaFechada
+                        ? const Icon(Icons.edit_outlined, size: 20)
+                        : null,
+                    onTap: edita ? () => _editar(context, ref, b) : null,
+                  ),
+                const SizedBox(height: 16),
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
 }
