@@ -9,6 +9,7 @@ part of 'perfil.dart';
 const Perfil _$admin = const Perfil._('admin');
 const Perfil _$gestor = const Perfil._('gestor');
 const Perfil _$inventariante = const Perfil._('inventariante');
+const Perfil _$fiscal = const Perfil._('fiscal');
 
 Perfil _$valueOf(String name) {
   switch (name) {
@@ -18,6 +19,8 @@ Perfil _$valueOf(String name) {
       return _$gestor;
     case 'inventariante':
       return _$inventariante;
+    case 'fiscal':
+      return _$fiscal;
     default:
       throw ArgumentError(name);
   }
@@ -27,6 +30,7 @@ final BuiltSet<Perfil> _$values = BuiltSet<Perfil>(const <Perfil>[
   _$admin,
   _$gestor,
   _$inventariante,
+  _$fiscal,
 ]);
 
 class _$PerfilMeta {
@@ -34,6 +38,7 @@ class _$PerfilMeta {
   Perfil get admin => _$admin;
   Perfil get gestor => _$gestor;
   Perfil get inventariante => _$inventariante;
+  Perfil get fiscal => _$fiscal;
   Perfil valueOf(String name) => _$valueOf(name);
   BuiltSet<Perfil> get values => _$values;
 }
@@ -50,11 +55,13 @@ class _$PerfilSerializer implements PrimitiveSerializer<Perfil> {
     'admin': 'admin',
     'gestor': 'gestor',
     'inventariante': 'inventariante',
+    'fiscal': 'fiscal',
   };
   static const Map<Object, String> _fromWire = const <Object, String>{
     'admin': 'admin',
     'gestor': 'gestor',
     'inventariante': 'inventariante',
+    'fiscal': 'fiscal',
   };
 
   @override

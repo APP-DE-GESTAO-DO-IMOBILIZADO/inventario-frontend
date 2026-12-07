@@ -17,7 +17,7 @@ class VideoGravado {
 }
 
 /// Duração mínima e máxima do vídeo da sala.
-const duracaoMinimaVideo = Duration(seconds: 5);
+const duracaoMinimaVideo = Duration(seconds: 3);
 const duracaoMaximaVideo = Duration(seconds: 60);
 
 /// Grava o vídeo da sala, sem áudio. Para sozinho na duração máxima.

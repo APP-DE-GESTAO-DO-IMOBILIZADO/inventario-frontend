@@ -7,11 +7,16 @@ doc/AjusteHistorico.md
 doc/AlertaSaida.md
 doc/AnalisePedida.md
 doc/AnaliseSaida.md
+doc/AndamentoEmpresa.md
 doc/AssistenteImportacao.md
 doc/AssistenteImportacaoSugestaoMapeamentoValue.md
+doc/AtividadeDia.md
+doc/AtividadeSala.md
+doc/AtividadeUsuario.md
 doc/AuditoriaApi.md
 doc/AutenticaoApi.md
 doc/BaseImportada.md
+doc/BemDaSala.md
 doc/BemSugerido.md
 doc/CadastroApi.md
 doc/CampoApi.md
@@ -42,6 +47,7 @@ doc/InventarioSaida.md
 doc/InventriosApi.md
 doc/ItemIncerto.md
 doc/JustificativaEntrada.md
+doc/LeituraAlteracao.md
 doc/LeituraEntrada.md
 doc/LeituraSaida.md
 doc/LinhaConciliacaoSala.md
@@ -65,6 +71,7 @@ doc/SalaSaida.md
 doc/Tokens.md
 doc/TrocarSenhaEntrada.md
 doc/UnidadeFechada.md
+doc/UnidadeFechadaInfo.md
 doc/UnidadeNova.md
 doc/UnidadeSaida.md
 doc/UsuarioAlteracao.md
@@ -97,9 +104,14 @@ lib/src/model/ajuste_historico.dart
 lib/src/model/alerta_saida.dart
 lib/src/model/analise_pedida.dart
 lib/src/model/analise_saida.dart
+lib/src/model/andamento_empresa.dart
 lib/src/model/assistente_importacao.dart
 lib/src/model/assistente_importacao_sugestao_mapeamento_value.dart
+lib/src/model/atividade_dia.dart
+lib/src/model/atividade_sala.dart
+lib/src/model/atividade_usuario.dart
 lib/src/model/base_importada.dart
+lib/src/model/bem_da_sala.dart
 lib/src/model/bem_sugerido.dart
 lib/src/model/cancelar_leitura.dart
 lib/src/model/categoria_info.dart
@@ -125,6 +137,7 @@ lib/src/model/inventario_novo.dart
 lib/src/model/inventario_saida.dart
 lib/src/model/item_incerto.dart
 lib/src/model/justificativa_entrada.dart
+lib/src/model/leitura_alteracao.dart
 lib/src/model/leitura_entrada.dart
 lib/src/model/leitura_saida.dart
 lib/src/model/linha_conciliacao_sala.dart
@@ -148,6 +161,7 @@ lib/src/model/sala_saida.dart
 lib/src/model/tokens.dart
 lib/src/model/trocar_senha_entrada.dart
 lib/src/model/unidade_fechada.dart
+lib/src/model/unidade_fechada_info.dart
 lib/src/model/unidade_nova.dart
 lib/src/model/unidade_saida.dart
 lib/src/model/usuario_alteracao.dart
@@ -163,11 +177,16 @@ test/ajuste_historico_test.dart
 test/alerta_saida_test.dart
 test/analise_pedida_test.dart
 test/analise_saida_test.dart
+test/andamento_empresa_test.dart
 test/assistente_importacao_sugestao_mapeamento_value_test.dart
 test/assistente_importacao_test.dart
+test/atividade_dia_test.dart
+test/atividade_sala_test.dart
+test/atividade_usuario_test.dart
 test/auditoria_api_test.dart
 test/autenticao_api_test.dart
 test/base_importada_test.dart
+test/bem_da_sala_test.dart
 test/bem_sugerido_test.dart
 test/cadastro_api_test.dart
 test/campo_api_test.dart
@@ -198,6 +217,7 @@ test/inventario_saida_test.dart
 test/inventrios_api_test.dart
 test/item_incerto_test.dart
 test/justificativa_entrada_test.dart
+test/leitura_alteracao_test.dart
 test/leitura_entrada_test.dart
 test/leitura_saida_test.dart
 test/linha_conciliacao_sala_test.dart
@@ -220,6 +240,7 @@ test/sala_resumo_test.dart
 test/sala_saida_test.dart
 test/tokens_test.dart
 test/trocar_senha_entrada_test.dart
+test/unidade_fechada_info_test.dart
 test/unidade_fechada_test.dart
 test/unidade_nova_test.dart
 test/unidade_saida_test.dart

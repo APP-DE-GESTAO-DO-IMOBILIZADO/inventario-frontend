@@ -103,7 +103,7 @@ class AutenticaoApi {
   }
 
   /// Login
-  /// Toda falha tem a mesma resposta (e o mesmo custo de tempo): e-mail inexistente, senha errada, usuário desativado ou bloqueado. Assim não dá para descobrir quais e-mails estão cadastrados.
+  /// Toda falha tem a mesma resposta (e o mesmo custo de tempo): e-mail inexistente, senha errada, usuário desativado ou bloqueado. Assim não dá para descobrir quais e-mails estão cadastrados.  Senha provisória vencida (com a senha certa): 403, até o gestor gerar outra em POST /usuarios/{id}/senha-provisoria.
   ///
   /// Parameters:
   /// * [loginEntrada] 

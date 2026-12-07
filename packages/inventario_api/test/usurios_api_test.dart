@@ -30,7 +30,7 @@ void main() {
 
     // Nova Senha Provisoria
     //
-    // Usuário esqueceu a senha: gera uma provisória e derruba as sessões abertas.
+    // Usuário esqueceu a senha ou a provisória venceu: gera outra (com novo prazo) e derruba as sessões abertas.
     //
     //Future<UsuarioCriado> novaSenhaProvisoriaV1UsuariosUsuarioIdSenhaProvisoriaPost(String usuarioId) async
     test('test novaSenhaProvisoriaV1UsuariosUsuarioIdSenhaProvisoriaPost', () async {

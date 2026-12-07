@@ -32,6 +32,11 @@ void main() {
       // TODO
     });
 
+    // String uso
+    test('to test the property `uso`', () async {
+      // TODO
+    });
+
     // bool ativo
     test('to test the property `ativo`', () async {
       // TODO

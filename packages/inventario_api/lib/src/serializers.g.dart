@@ -17,9 +17,15 @@ Serializers _$serializers =
           ..add(AnalisePedidaSituacaoEnum.serializer)
           ..add(AnaliseSaida.serializer)
           ..add(AnaliseSaidaSituacaoEnum.serializer)
+          ..add(AndamentoEmpresa.serializer)
           ..add(AssistenteImportacao.serializer)
           ..add(AssistenteImportacaoSugestaoMapeamentoValue.serializer)
+          ..add(AtividadeDia.serializer)
+          ..add(AtividadeSala.serializer)
+          ..add(AtividadeSalaUsoEnum.serializer)
+          ..add(AtividadeUsuario.serializer)
           ..add(BaseImportada.serializer)
+          ..add(BemDaSala.serializer)
           ..add(BemSugerido.serializer)
           ..add(BemSugeridoConfiancaEnum.serializer)
           ..add(CancelarLeitura.serializer)
@@ -50,6 +56,9 @@ Serializers _$serializers =
           ..add(InventarioSaida.serializer)
           ..add(ItemIncerto.serializer)
           ..add(JustificativaEntrada.serializer)
+          ..add(LeituraAlteracao.serializer)
+          ..add(LeituraAlteracaoCategoriaEnum.serializer)
+          ..add(LeituraAlteracaoEstadoEnum.serializer)
           ..add(LeituraEntrada.serializer)
           ..add(LeituraEntradaCategoriaEnum.serializer)
           ..add(LeituraEntradaEstadoEnum.serializer)
@@ -69,16 +78,20 @@ Serializers _$serializers =
           ..add(ResultadoLeitura.serializer)
           ..add(ResultadoLeituraSituacaoEnum.serializer)
           ..add(SalaAlteracao.serializer)
+          ..add(SalaAlteracaoUsoEnum.serializer)
           ..add(SalaFechada.serializer)
           ..add(SalaNova.serializer)
+          ..add(SalaNovaUsoEnum.serializer)
           ..add(SalaPainel.serializer)
           ..add(SalaPainelSituacaoEnum.serializer)
           ..add(SalaResumo.serializer)
           ..add(SalaSaida.serializer)
+          ..add(SalaSaidaUsoEnum.serializer)
           ..add(Tokens.serializer)
           ..add(TokensTipoEnum.serializer)
           ..add(TrocarSenhaEntrada.serializer)
           ..add(UnidadeFechada.serializer)
+          ..add(UnidadeFechadaInfo.serializer)
           ..add(UnidadeNova.serializer)
           ..add(UnidadeSaida.serializer)
           ..add(UsuarioAlteracao.serializer)
@@ -87,6 +100,14 @@ Serializers _$serializers =
           ..add(UsuarioSaida.serializer)
           ..add(ValidationError.serializer)
           ..add(ValidationErrorLocInner.serializer)
+          ..addBuilderFactory(
+            const FullType(BuiltList, const [const FullType(AtividadeDia)]),
+            () => ListBuilder<AtividadeDia>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, const [const FullType(AtividadeUsuario)]),
+            () => ListBuilder<AtividadeUsuario>(),
+          )
           ..addBuilderFactory(
             const FullType(BuiltList, const [
               const FullType(EmpresaAlteracaoProvedoresPermitidosEnum),

@@ -152,7 +152,9 @@ class _TelaProcessamentoState extends ConsumerState<TelaProcessamento> {
             ),
           );
       if (!mounted) return;
-      context.pushReplacement(caminhoSala(chave, 'revisao/${pedido.data!.id}'));
+      context.pushReplacement(
+        caminhoSala(chave, 'sugestoes/${pedido.data!.id}'),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {

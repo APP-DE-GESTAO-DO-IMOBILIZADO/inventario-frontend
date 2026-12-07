@@ -14,6 +14,8 @@ class _$EstadoSala extends EstadoSala {
   @override
   final FechamentoInfo? fechamento;
   @override
+  final DateTime? abertaDesde;
+  @override
   final ContagemVigente? contagem;
   @override
   final BuiltList<LeituraSaida> leituras;
@@ -33,6 +35,7 @@ class _$EstadoSala extends EstadoSala {
     required this.sala,
     required this.fechada,
     this.fechamento,
+    this.abertaDesde,
     this.contagem,
     required this.leituras,
     required this.conciliacao,
@@ -54,6 +57,7 @@ class _$EstadoSala extends EstadoSala {
         sala == other.sala &&
         fechada == other.fechada &&
         fechamento == other.fechamento &&
+        abertaDesde == other.abertaDesde &&
         contagem == other.contagem &&
         leituras == other.leituras &&
         conciliacao == other.conciliacao &&
@@ -68,6 +72,7 @@ class _$EstadoSala extends EstadoSala {
     _$hash = $jc(_$hash, sala.hashCode);
     _$hash = $jc(_$hash, fechada.hashCode);
     _$hash = $jc(_$hash, fechamento.hashCode);
+    _$hash = $jc(_$hash, abertaDesde.hashCode);
     _$hash = $jc(_$hash, contagem.hashCode);
     _$hash = $jc(_$hash, leituras.hashCode);
     _$hash = $jc(_$hash, conciliacao.hashCode);
@@ -84,6 +89,7 @@ class _$EstadoSala extends EstadoSala {
           ..add('sala', sala)
           ..add('fechada', fechada)
           ..add('fechamento', fechamento)
+          ..add('abertaDesde', abertaDesde)
           ..add('contagem', contagem)
           ..add('leituras', leituras)
           ..add('conciliacao', conciliacao)
@@ -110,6 +116,10 @@ class EstadoSalaBuilder implements Builder<EstadoSala, EstadoSalaBuilder> {
       _$this._fechamento ??= FechamentoInfoBuilder();
   set fechamento(FechamentoInfoBuilder? fechamento) =>
       _$this._fechamento = fechamento;
+
+  DateTime? _abertaDesde;
+  DateTime? get abertaDesde => _$this._abertaDesde;
+  set abertaDesde(DateTime? abertaDesde) => _$this._abertaDesde = abertaDesde;
 
   ContagemVigenteBuilder? _contagem;
   ContagemVigenteBuilder get contagem =>
@@ -152,6 +162,7 @@ class EstadoSalaBuilder implements Builder<EstadoSala, EstadoSalaBuilder> {
       _sala = $v.sala.toBuilder();
       _fechada = $v.fechada;
       _fechamento = $v.fechamento?.toBuilder();
+      _abertaDesde = $v.abertaDesde;
       _contagem = $v.contagem?.toBuilder();
       _leituras = $v.leituras.toBuilder();
       _conciliacao = $v.conciliacao.toBuilder();
@@ -189,6 +200,7 @@ class EstadoSalaBuilder implements Builder<EstadoSala, EstadoSalaBuilder> {
               'fechada',
             ),
             fechamento: _fechamento?.build(),
+            abertaDesde: abertaDesde,
             contagem: _contagem?.build(),
             leituras: leituras.build(),
             conciliacao: conciliacao.build(),
@@ -208,6 +220,7 @@ class EstadoSalaBuilder implements Builder<EstadoSala, EstadoSalaBuilder> {
 
         _$failedField = 'fechamento';
         _fechamento?.build();
+
         _$failedField = 'contagem';
         _contagem?.build();
         _$failedField = 'leituras';

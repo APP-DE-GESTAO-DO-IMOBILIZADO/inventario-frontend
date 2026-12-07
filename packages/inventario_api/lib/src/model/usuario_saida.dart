@@ -20,6 +20,7 @@ part 'usuario_saida.g.dart';
 /// * [perfil] 
 /// * [ativo] 
 /// * [trocarSenha] 
+/// * [senhaProvisoriaVenceEm] 
 /// * [empresas] 
 @BuiltValue()
 abstract class UsuarioSaida implements Built<UsuarioSaida, UsuarioSaidaBuilder> {
@@ -34,13 +35,16 @@ abstract class UsuarioSaida implements Built<UsuarioSaida, UsuarioSaidaBuilder> 
 
   @BuiltValueField(wireName: r'perfil')
   Perfil get perfil;
-  // enum perfilEnum {  admin,  gestor,  inventariante,  };
+  // enum perfilEnum {  admin,  gestor,  inventariante,  fiscal,  };
 
   @BuiltValueField(wireName: r'ativo')
   bool get ativo;
 
   @BuiltValueField(wireName: r'trocar_senha')
   bool get trocarSenha;
+
+  @BuiltValueField(wireName: r'senha_provisoria_vence_em')
+  DateTime? get senhaProvisoriaVenceEm;
 
   @BuiltValueField(wireName: r'empresas')
   BuiltList<EmpresaResumo> get empresas;
@@ -97,6 +101,11 @@ class _$UsuarioSaidaSerializer implements PrimitiveSerializer<UsuarioSaida> {
     yield serializers.serialize(
       object.trocarSenha,
       specifiedType: const FullType(bool),
+    );
+    yield r'senha_provisoria_vence_em';
+    yield object.senhaProvisoriaVenceEm == null ? null : serializers.serialize(
+      object.senhaProvisoriaVenceEm,
+      specifiedType: const FullType.nullable(DateTime),
     );
     yield r'empresas';
     yield serializers.serialize(
@@ -167,6 +176,14 @@ class _$UsuarioSaidaSerializer implements PrimitiveSerializer<UsuarioSaida> {
             specifiedType: const FullType(bool),
           ) as bool;
           result.trocarSenha = valueDes;
+          break;
+        case r'senha_provisoria_vence_em':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
+          if (valueDes == null) continue;
+          result.senhaProvisoriaVenceEm = valueDes;
           break;
         case r'empresas':
           final valueDes = serializers.deserialize(

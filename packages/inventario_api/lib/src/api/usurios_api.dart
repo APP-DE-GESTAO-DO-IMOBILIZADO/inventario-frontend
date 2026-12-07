@@ -308,7 +308,7 @@ class UsuriosApi {
   }
 
   /// Nova Senha Provisoria
-  /// Usuário esqueceu a senha: gera uma provisória e derruba as sessões abertas.
+  /// Usuário esqueceu a senha ou a provisória venceu: gera outra (com novo prazo) e derruba as sessões abertas.
   ///
   /// Parameters:
   /// * [usuarioId] 

@@ -124,6 +124,30 @@ class _TelaLoginState extends ConsumerState<TelaLogin> {
                         child: Text(_entrando ? 'Entrando...' : 'Entrar'),
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('Esqueceu a senha?'),
+                          content: const Text(
+                            'Peça ao gestor ou ao administrador da sua '
+                            'empresa uma senha provisória. Ele gera na hora, '
+                            'em Usuários, e você escolhe uma senha nova no '
+                            'primeiro acesso.\n\nDepois de várias senhas '
+                            'erradas, o acesso fica bloqueado por alguns '
+                            'minutos.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: const Text('Entendi'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      child: const Text('Esqueci a senha'),
+                    ),
                     if (!Ambiente.apiConfigurada) ...[
                       const SizedBox(height: 24),
                       Text(

@@ -20,6 +20,8 @@ class _$UsuarioSaida extends UsuarioSaida {
   @override
   final bool trocarSenha;
   @override
+  final DateTime? senhaProvisoriaVenceEm;
+  @override
   final BuiltList<EmpresaResumo> empresas;
 
   factory _$UsuarioSaida([void Function(UsuarioSaidaBuilder)? updates]) =>
@@ -32,6 +34,7 @@ class _$UsuarioSaida extends UsuarioSaida {
     required this.perfil,
     required this.ativo,
     required this.trocarSenha,
+    this.senhaProvisoriaVenceEm,
     required this.empresas,
   }) : super._();
   @override
@@ -51,6 +54,7 @@ class _$UsuarioSaida extends UsuarioSaida {
         perfil == other.perfil &&
         ativo == other.ativo &&
         trocarSenha == other.trocarSenha &&
+        senhaProvisoriaVenceEm == other.senhaProvisoriaVenceEm &&
         empresas == other.empresas;
   }
 
@@ -63,6 +67,7 @@ class _$UsuarioSaida extends UsuarioSaida {
     _$hash = $jc(_$hash, perfil.hashCode);
     _$hash = $jc(_$hash, ativo.hashCode);
     _$hash = $jc(_$hash, trocarSenha.hashCode);
+    _$hash = $jc(_$hash, senhaProvisoriaVenceEm.hashCode);
     _$hash = $jc(_$hash, empresas.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -77,6 +82,7 @@ class _$UsuarioSaida extends UsuarioSaida {
           ..add('perfil', perfil)
           ..add('ativo', ativo)
           ..add('trocarSenha', trocarSenha)
+          ..add('senhaProvisoriaVenceEm', senhaProvisoriaVenceEm)
           ..add('empresas', empresas))
         .toString();
   }
@@ -110,6 +116,11 @@ class UsuarioSaidaBuilder
   bool? get trocarSenha => _$this._trocarSenha;
   set trocarSenha(bool? trocarSenha) => _$this._trocarSenha = trocarSenha;
 
+  DateTime? _senhaProvisoriaVenceEm;
+  DateTime? get senhaProvisoriaVenceEm => _$this._senhaProvisoriaVenceEm;
+  set senhaProvisoriaVenceEm(DateTime? senhaProvisoriaVenceEm) =>
+      _$this._senhaProvisoriaVenceEm = senhaProvisoriaVenceEm;
+
   ListBuilder<EmpresaResumo>? _empresas;
   ListBuilder<EmpresaResumo> get empresas =>
       _$this._empresas ??= ListBuilder<EmpresaResumo>();
@@ -129,6 +140,7 @@ class UsuarioSaidaBuilder
       _perfil = $v.perfil;
       _ativo = $v.ativo;
       _trocarSenha = $v.trocarSenha;
+      _senhaProvisoriaVenceEm = $v.senhaProvisoriaVenceEm;
       _empresas = $v.empresas.toBuilder();
       _$v = null;
     }
@@ -184,6 +196,7 @@ class UsuarioSaidaBuilder
               r'UsuarioSaida',
               'trocarSenha',
             ),
+            senhaProvisoriaVenceEm: senhaProvisoriaVenceEm,
             empresas: empresas.build(),
           );
     } catch (_) {

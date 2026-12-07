@@ -12,6 +12,8 @@ import 'package:built_collection/built_collection.dart';
 import 'package:built_value/json_object.dart';
 import 'package:inventario_api/src/api_util.dart';
 import 'package:inventario_api/src/model/ajuste_contagem.dart';
+import 'package:inventario_api/src/model/atividade_sala.dart';
+import 'package:inventario_api/src/model/bem_da_sala.dart';
 import 'package:inventario_api/src/model/cancelar_leitura.dart';
 import 'package:inventario_api/src/model/confirmar_local.dart';
 import 'package:inventario_api/src/model/contagem_registrada.dart';
@@ -20,6 +22,7 @@ import 'package:inventario_api/src/model/estado_sala.dart';
 import 'package:inventario_api/src/model/fechar_sala.dart';
 import 'package:inventario_api/src/model/http_validation_error.dart';
 import 'package:inventario_api/src/model/justificativa_entrada.dart';
+import 'package:inventario_api/src/model/leitura_alteracao.dart';
 import 'package:inventario_api/src/model/local_confirmado.dart';
 import 'package:inventario_api/src/model/lote_leituras.dart';
 import 'package:inventario_api/src/model/reabrir_sala.dart';
@@ -129,6 +132,204 @@ class CampoApi {
     }
 
     return Response<ContagemRegistrada>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Alterar Bem
+  /// Corrige um bem registrado (categoria, plaqueta, estado, descrição). Sala fechada não aceita: reabra antes. O que mudou fica na trilha, com o valor anterior.
+  ///
+  /// Parameters:
+  /// * [inventarioId] 
+  /// * [leituraId] 
+  /// * [leituraAlteracao] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BemDaSala] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BemDaSala>> alterarBemV1InventariosInventarioIdLeiturasLeituraIdPatch({ 
+    required String inventarioId,
+    required String leituraId,
+    required LeituraAlteracao leituraAlteracao,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/v1/inventarios/{inventario_id}/leituras/{leitura_id}'.replaceAll('{' r'inventario_id' '}', encodeQueryParameter(_serializers, inventarioId, const FullType(String)).toString()).replaceAll('{' r'leitura_id' '}', encodeQueryParameter(_serializers, leituraId, const FullType(String)).toString());
+    final _options = Options(
+      method: r'PATCH',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'HTTPBearer',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(LeituraAlteracao);
+      _bodyData = _serializers.serialize(leituraAlteracao, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BemDaSala? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(BemDaSala),
+      ) as BemDaSala;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BemDaSala>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Atividade Da Sala
+  /// Calendário da sala: em quais dias do mês ela foi verificada (trabalho de campo: contagem, bem, foto, fechamento...). Todos os perfis veem os dias; quem mexeu, só admin e gestor.
+  ///
+  /// Parameters:
+  /// * [inventarioId] 
+  /// * [salaId] 
+  /// * [mes] - AAAA-MM
+  /// * [fusoMin] - Fuso do aparelho, em minutos
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AtividadeSala] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AtividadeSala>> atividadeDaSalaV1InventariosInventarioIdSalasSalaIdAtividadeGet({ 
+    required String inventarioId,
+    required String salaId,
+    required String mes,
+    int? fusoMin = -180,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/v1/inventarios/{inventario_id}/salas/{sala_id}/atividade'.replaceAll('{' r'inventario_id' '}', encodeQueryParameter(_serializers, inventarioId, const FullType(String)).toString()).replaceAll('{' r'sala_id' '}', encodeQueryParameter(_serializers, salaId, const FullType(String)).toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'HTTPBearer',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'mes': encodeQueryParameter(_serializers, mes, const FullType(String)),
+      if (fusoMin != null) r'fuso_min': encodeQueryParameter(_serializers, fusoMin, const FullType(int)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AtividadeSala? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(AtividadeSala),
+      ) as AtividadeSala;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AtividadeSala>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -615,6 +816,87 @@ class CampoApi {
     );
   }
 
+  /// Listar Bens
+  /// Todos os bens registrados no inventário, com a sala de cada um.
+  ///
+  /// Parameters:
+  /// * [inventarioId] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BuiltList<BemDaSala>] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BuiltList<BemDaSala>>> listarBensV1InventariosInventarioIdLeiturasGet({ 
+    required String inventarioId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/v1/inventarios/{inventario_id}/leituras'.replaceAll('{' r'inventario_id' '}', encodeQueryParameter(_serializers, inventarioId, const FullType(String)).toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'HTTPBearer',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BuiltList<BemDaSala>? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(BuiltList, [FullType(BemDaSala)]),
+      ) as BuiltList<BemDaSala>;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BuiltList<BemDaSala>>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Listar Salas
   /// Painel do inventário: situação de cada sala (base do RF-23).
   ///
@@ -780,7 +1062,7 @@ class CampoApi {
   }
 
   /// Reabrir
-  /// Reabre uma sala fechada (só gestor ou admin, com motivo). O fechamento e o relatório anteriores ficam guardados; a sala volta a aceitar alterações e precisa ser fechada de novo, com relatório novo.
+  /// Reabre uma sala fechada, com motivo. O fechamento e o relatório anteriores ficam guardados; a sala volta a aceitar alterações e precisa ser fechada de novo.  Admin e gestor reabrem a qualquer hora (correção). Os outros perfis abrem a sala para a verificação de um novo dia: só quando ela foi fechada num dia anterior.
   ///
   /// Parameters:
   /// * [inventarioId] 

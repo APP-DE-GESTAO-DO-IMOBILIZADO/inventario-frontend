@@ -22,5 +22,10 @@ void main() {
       // TODO
     });
 
+    // String uso (default value: 'diario')
+    test('to test the property `uso`', () async {
+      // TODO
+    });
+
   });
 }

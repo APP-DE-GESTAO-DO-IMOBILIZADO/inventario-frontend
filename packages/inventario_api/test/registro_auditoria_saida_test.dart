@@ -17,8 +17,28 @@ void main() {
       // TODO
     });
 
+    // String usuarioNome
+    test('to test the property `usuarioNome`', () async {
+      // TODO
+    });
+
     // String empresaId
     test('to test the property `empresaId`', () async {
+      // TODO
+    });
+
+    // String empresaNome
+    test('to test the property `empresaNome`', () async {
+      // TODO
+    });
+
+    // String salaId
+    test('to test the property `salaId`', () async {
+      // TODO
+    });
+
+    // String salaNome
+    test('to test the property `salaNome`', () async {
       // TODO
     });
 

@@ -16,6 +16,24 @@ void main() {
       // TODO
     });
 
+    // Alterar Bem
+    //
+    // Corrige um bem registrado (categoria, plaqueta, estado, descrição). Sala fechada não aceita: reabra antes. O que mudou fica na trilha, com o valor anterior.
+    //
+    //Future<BemDaSala> alterarBemV1InventariosInventarioIdLeiturasLeituraIdPatch(String inventarioId, String leituraId, LeituraAlteracao leituraAlteracao) async
+    test('test alterarBemV1InventariosInventarioIdLeiturasLeituraIdPatch', () async {
+      // TODO
+    });
+
+    // Atividade Da Sala
+    //
+    // Calendário da sala: em quais dias do mês ela foi verificada (trabalho de campo: contagem, bem, foto, fechamento...). Todos os perfis veem os dias; quem mexeu, só admin e gestor.
+    //
+    //Future<AtividadeSala> atividadeDaSalaV1InventariosInventarioIdSalasSalaIdAtividadeGet(String inventarioId, String salaId, String mes, { int fusoMin }) async
+    test('test atividadeDaSalaV1InventariosInventarioIdSalasSalaIdAtividadeGet', () async {
+      // TODO
+    });
+
     // Baixar Relatorio
     //
     //Future<JsonObject> baixarRelatorioV1InventariosInventarioIdSalasSalaIdRelatorioGet(String inventarioId, String salaId) async
@@ -59,6 +77,15 @@ void main() {
       // TODO
     });
 
+    // Listar Bens
+    //
+    // Todos os bens registrados no inventário, com a sala de cada um.
+    //
+    //Future<BuiltList<BemDaSala>> listarBensV1InventariosInventarioIdLeiturasGet(String inventarioId) async
+    test('test listarBensV1InventariosInventarioIdLeiturasGet', () async {
+      // TODO
+    });
+
     // Listar Salas
     //
     // Painel do inventário: situação de cada sala (base do RF-23).
@@ -77,7 +104,7 @@ void main() {
 
     // Reabrir
     //
-    // Reabre uma sala fechada (só gestor ou admin, com motivo). O fechamento e o relatório anteriores ficam guardados; a sala volta a aceitar alterações e precisa ser fechada de novo, com relatório novo.
+    // Reabre uma sala fechada, com motivo. O fechamento e o relatório anteriores ficam guardados; a sala volta a aceitar alterações e precisa ser fechada de novo.  Admin e gestor reabrem a qualquer hora (correção). Os outros perfis abrem a sala para a verificação de um novo dia: só quando ela foi fechada num dia anterior.
     //
     //Future<EstadoSala> reabrirV1InventariosInventarioIdSalasSalaIdReabrirPost(String inventarioId, String salaId, ReabrirSala reabrirSala) async
     test('test reabrirV1InventariosInventarioIdSalasSalaIdReabrirPost', () async {

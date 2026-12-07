@@ -14,6 +14,7 @@ Name | Type | Description | Notes
 **perfil** | [**Perfil**](Perfil.md) |  | 
 **ativo** | **bool** |  | 
 **trocarSenha** | **bool** |  | 
+**senhaProvisoriaVenceEm** | [**DateTime**](DateTime.md) |  | 
 **empresas** | [**BuiltList&lt;EmpresaResumo&gt;**](EmpresaResumo.md) |  | 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

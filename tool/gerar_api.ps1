@@ -37,6 +37,8 @@ if (Test-Path $saida) { Remove-Item -Recurse -Force $saida }
 # api/openapi.json fica igual a do backend; a troca e feita numa copia temporaria.
 $u8 = New-Object System.Text.UTF8Encoding $false
 $spec = [System.IO.File]::ReadAllText((Resolve-Path "api\openapi.json"))
+# FastAPI mais novo ja manda os dois: ai so tira o contentMediaType, senao "format" repete.
+$spec = [regex]::Replace($spec, '"format":\s*"binary",\s*"contentMediaType":\s*"application/octet-stream"', '"format": "binary"')
 $spec = [regex]::Replace($spec, '"contentMediaType":\s*"application/octet-stream"', '"format": "binary"')
 New-Item -ItemType Directory -Force "build" | Out-Null
 [System.IO.File]::WriteAllText((Join-Path $raiz "build\openapi.gerador.json"), $spec, $u8)

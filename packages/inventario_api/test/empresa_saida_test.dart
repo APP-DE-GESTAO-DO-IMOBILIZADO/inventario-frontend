@@ -22,6 +22,11 @@ void main() {
       // TODO
     });
 
+    // String descricao
+    test('to test the property `descricao`', () async {
+      // TODO
+    });
+
     // BuiltList<String> provedoresPermitidos
     test('to test the property `provedoresPermitidos`', () async {
       // TODO

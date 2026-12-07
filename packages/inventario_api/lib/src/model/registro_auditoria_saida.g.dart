@@ -12,7 +12,15 @@ class _$RegistroAuditoriaSaida extends RegistroAuditoriaSaida {
   @override
   final String? usuarioId;
   @override
+  final String? usuarioNome;
+  @override
   final String? empresaId;
+  @override
+  final String? empresaNome;
+  @override
+  final String? salaId;
+  @override
+  final String? salaNome;
   @override
   final String acao;
   @override
@@ -31,7 +39,11 @@ class _$RegistroAuditoriaSaida extends RegistroAuditoriaSaida {
   _$RegistroAuditoriaSaida._({
     required this.quando,
     this.usuarioId,
+    this.usuarioNome,
     this.empresaId,
+    this.empresaNome,
+    this.salaId,
+    this.salaNome,
     required this.acao,
     this.recurso,
     this.recursoId,
@@ -53,7 +65,11 @@ class _$RegistroAuditoriaSaida extends RegistroAuditoriaSaida {
     return other is RegistroAuditoriaSaida &&
         quando == other.quando &&
         usuarioId == other.usuarioId &&
+        usuarioNome == other.usuarioNome &&
         empresaId == other.empresaId &&
+        empresaNome == other.empresaNome &&
+        salaId == other.salaId &&
+        salaNome == other.salaNome &&
         acao == other.acao &&
         recurso == other.recurso &&
         recursoId == other.recursoId &&
@@ -66,7 +82,11 @@ class _$RegistroAuditoriaSaida extends RegistroAuditoriaSaida {
     var _$hash = 0;
     _$hash = $jc(_$hash, quando.hashCode);
     _$hash = $jc(_$hash, usuarioId.hashCode);
+    _$hash = $jc(_$hash, usuarioNome.hashCode);
     _$hash = $jc(_$hash, empresaId.hashCode);
+    _$hash = $jc(_$hash, empresaNome.hashCode);
+    _$hash = $jc(_$hash, salaId.hashCode);
+    _$hash = $jc(_$hash, salaNome.hashCode);
     _$hash = $jc(_$hash, acao.hashCode);
     _$hash = $jc(_$hash, recurso.hashCode);
     _$hash = $jc(_$hash, recursoId.hashCode);
@@ -81,7 +101,11 @@ class _$RegistroAuditoriaSaida extends RegistroAuditoriaSaida {
     return (newBuiltValueToStringHelper(r'RegistroAuditoriaSaida')
           ..add('quando', quando)
           ..add('usuarioId', usuarioId)
+          ..add('usuarioNome', usuarioNome)
           ..add('empresaId', empresaId)
+          ..add('empresaNome', empresaNome)
+          ..add('salaId', salaId)
+          ..add('salaNome', salaNome)
           ..add('acao', acao)
           ..add('recurso', recurso)
           ..add('recursoId', recursoId)
@@ -103,9 +127,25 @@ class RegistroAuditoriaSaidaBuilder
   String? get usuarioId => _$this._usuarioId;
   set usuarioId(String? usuarioId) => _$this._usuarioId = usuarioId;
 
+  String? _usuarioNome;
+  String? get usuarioNome => _$this._usuarioNome;
+  set usuarioNome(String? usuarioNome) => _$this._usuarioNome = usuarioNome;
+
   String? _empresaId;
   String? get empresaId => _$this._empresaId;
   set empresaId(String? empresaId) => _$this._empresaId = empresaId;
+
+  String? _empresaNome;
+  String? get empresaNome => _$this._empresaNome;
+  set empresaNome(String? empresaNome) => _$this._empresaNome = empresaNome;
+
+  String? _salaId;
+  String? get salaId => _$this._salaId;
+  set salaId(String? salaId) => _$this._salaId = salaId;
+
+  String? _salaNome;
+  String? get salaNome => _$this._salaNome;
+  set salaNome(String? salaNome) => _$this._salaNome = salaNome;
 
   String? _acao;
   String? get acao => _$this._acao;
@@ -136,7 +176,11 @@ class RegistroAuditoriaSaidaBuilder
     if ($v != null) {
       _quando = $v.quando;
       _usuarioId = $v.usuarioId;
+      _usuarioNome = $v.usuarioNome;
       _empresaId = $v.empresaId;
+      _empresaNome = $v.empresaNome;
+      _salaId = $v.salaId;
+      _salaNome = $v.salaNome;
       _acao = $v.acao;
       _recurso = $v.recurso;
       _recursoId = $v.recursoId;
@@ -170,7 +214,11 @@ class RegistroAuditoriaSaidaBuilder
             'quando',
           ),
           usuarioId: usuarioId,
+          usuarioNome: usuarioNome,
           empresaId: empresaId,
+          empresaNome: empresaNome,
+          salaId: salaId,
+          salaNome: salaNome,
           acao: BuiltValueNullFieldError.checkNotNull(
             acao,
             r'RegistroAuditoriaSaida',

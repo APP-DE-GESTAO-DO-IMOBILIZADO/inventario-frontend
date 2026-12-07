@@ -9,6 +9,7 @@ import 'package:inventario_api/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **nome** | **String** |  | [optional] 
+**descricao** | **String** |  | [optional] 
 **provedoresPermitidos** | **BuiltList&lt;String&gt;** |  | [optional] 
 **retencaoDias** | **int** |  | [optional] 
 **ativo** | **bool** |  | [optional] 

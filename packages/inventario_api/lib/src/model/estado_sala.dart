@@ -21,6 +21,7 @@ part 'estado_sala.g.dart';
 /// * [sala] 
 /// * [fechada] 
 /// * [fechamento] 
+/// * [abertaDesde] 
 /// * [contagem] 
 /// * [leituras] 
 /// * [conciliacao] 
@@ -37,6 +38,9 @@ abstract class EstadoSala implements Built<EstadoSala, EstadoSalaBuilder> {
 
   @BuiltValueField(wireName: r'fechamento')
   FechamentoInfo? get fechamento;
+
+  @BuiltValueField(wireName: r'aberta_desde')
+  DateTime? get abertaDesde;
 
   @BuiltValueField(wireName: r'contagem')
   ContagemVigente? get contagem;
@@ -94,6 +98,13 @@ class _$EstadoSalaSerializer implements PrimitiveSerializer<EstadoSala> {
       object.fechamento,
       specifiedType: const FullType.nullable(FechamentoInfo),
     );
+    if (object.abertaDesde != null) {
+      yield r'aberta_desde';
+      yield serializers.serialize(
+        object.abertaDesde,
+        specifiedType: const FullType.nullable(DateTime),
+      );
+    }
     yield r'contagem';
     yield object.contagem == null ? null : serializers.serialize(
       object.contagem,
@@ -168,6 +179,14 @@ class _$EstadoSalaSerializer implements PrimitiveSerializer<EstadoSala> {
           ) as FechamentoInfo?;
           if (valueDes == null) continue;
           result.fechamento.replace(valueDes);
+          break;
+        case r'aberta_desde':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
+          if (valueDes == null) continue;
+          result.abertaDesde = valueDes;
           break;
         case r'contagem':
           final valueDes = serializers.deserialize(

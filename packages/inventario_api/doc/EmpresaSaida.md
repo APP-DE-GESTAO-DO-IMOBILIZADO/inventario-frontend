@@ -11,6 +11,7 @@ Name | Type | Description | Notes
 **id** | **String** |  | 
 **nome** | **String** |  | 
 **cnpj** | **String** |  | 
+**descricao** | **String** |  | 
 **provedoresPermitidos** | **BuiltList&lt;String&gt;** |  | 
 **retencaoDias** | **int** |  | 
 **ativo** | **bool** |  | 

@@ -49,13 +49,15 @@ import 'package:inventario_api/inventario_api.dart';
 
 final api = InventarioApi().getAuditoriaApi();
 final String empresaId = empresaId_example; // String | 
+final String salaId = salaId_example; // String | 
 final String acao = acao_example; // String | 
 final String usuarioId = usuarioId_example; // String | 
 final DateTime desde = 2013-10-20T19:20:30+01:00; // DateTime | 
+final DateTime ate = 2013-10-20T19:20:30+01:00; // DateTime | 
 final int limite = 56; // int | 
 
 try {
-    final response = await api.consultarV1AuditoriaGet(empresaId, acao, usuarioId, desde, limite);
+    final response = await api.consultarV1AuditoriaGet(empresaId, salaId, acao, usuarioId, desde, ate, limite);
     print(response);
 } catch on DioException (e) {
     print("Exception when calling AuditoriaApi->consultarV1AuditoriaGet: $e\n");
@@ -70,6 +72,7 @@ All URIs are relative to *http://localhost*
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 [*AuditoriaApi*](doc/AuditoriaApi.md) | [**consultarV1AuditoriaGet**](doc/AuditoriaApi.md#consultarv1auditoriaget) | **GET** /v1/auditoria | Consultar
+[*AuditoriaApi*](doc/AuditoriaApi.md) | [**quemMaisMudouV1AuditoriaUsuariosGet**](doc/AuditoriaApi.md#quemmaismudouv1auditoriausuariosget) | **GET** /v1/auditoria/usuarios | Quem Mais Mudou
 [*AutenticaoApi*](doc/AutenticaoApi.md) | [**euV1AuthEuGet**](doc/AutenticaoApi.md#euv1autheuget) | **GET** /v1/auth/eu | Eu
 [*AutenticaoApi*](doc/AutenticaoApi.md) | [**loginV1AuthLoginPost**](doc/AutenticaoApi.md#loginv1authloginpost) | **POST** /v1/auth/login | Login
 [*AutenticaoApi*](doc/AutenticaoApi.md) | [**renovarV1AuthRenovarPost**](doc/AutenticaoApi.md#renovarv1authrenovarpost) | **POST** /v1/auth/renovar | Renovar
@@ -77,6 +80,7 @@ Class | Method | HTTP request | Description
 [*AutenticaoApi*](doc/AutenticaoApi.md) | [**trocarSenhaV1AuthTrocarSenhaPost**](doc/AutenticaoApi.md#trocarsenhav1authtrocarsenhapost) | **POST** /v1/auth/trocar-senha | Trocar Senha
 [*CadastroApi*](doc/CadastroApi.md) | [**alterarEmpresaV1EmpresasEmpresaIdPatch**](doc/CadastroApi.md#alterarempresav1empresasempresaidpatch) | **PATCH** /v1/empresas/{empresa_id} | Alterar Empresa
 [*CadastroApi*](doc/CadastroApi.md) | [**alterarSalaV1SalasSalaIdPatch**](doc/CadastroApi.md#alterarsalav1salassalaidpatch) | **PATCH** /v1/salas/{sala_id} | Alterar Sala
+[*CadastroApi*](doc/CadastroApi.md) | [**andamentoV1AndamentoGet**](doc/CadastroApi.md#andamentov1andamentoget) | **GET** /v1/andamento | Andamento
 [*CadastroApi*](doc/CadastroApi.md) | [**criarEmpresaV1EmpresasPost**](doc/CadastroApi.md#criarempresav1empresaspost) | **POST** /v1/empresas | Criar Empresa
 [*CadastroApi*](doc/CadastroApi.md) | [**criarSalaV1EmpresasEmpresaIdSalasPost**](doc/CadastroApi.md#criarsalav1empresasempresaidsalaspost) | **POST** /v1/empresas/{empresa_id}/salas | Criar Sala
 [*CadastroApi*](doc/CadastroApi.md) | [**criarUnidadeV1EmpresasEmpresaIdUnidadesPost**](doc/CadastroApi.md#criarunidadev1empresasempresaidunidadespost) | **POST** /v1/empresas/{empresa_id}/unidades | Criar Unidade
@@ -86,11 +90,14 @@ Class | Method | HTTP request | Description
 [*CadastroApi*](doc/CadastroApi.md) | [**listarUnidadesV1EmpresasEmpresaIdUnidadesGet**](doc/CadastroApi.md#listarunidadesv1empresasempresaidunidadesget) | **GET** /v1/empresas/{empresa_id}/unidades | Listar Unidades
 [*CadastroApi*](doc/CadastroApi.md) | [**obterV1EmpresasEmpresaIdGet**](doc/CadastroApi.md#obterv1empresasempresaidget) | **GET** /v1/empresas/{empresa_id} | Obter
 [*CampoApi*](doc/CampoApi.md) | [**ajustarV1InventariosInventarioIdSalasSalaIdContagemAjustesPost**](doc/CampoApi.md#ajustarv1inventariosinventarioidsalassalaidcontagemajustespost) | **POST** /v1/inventarios/{inventario_id}/salas/{sala_id}/contagem/ajustes | Ajustar
+[*CampoApi*](doc/CampoApi.md) | [**alterarBemV1InventariosInventarioIdLeiturasLeituraIdPatch**](doc/CampoApi.md#alterarbemv1inventariosinventarioidleiturasleituraidpatch) | **PATCH** /v1/inventarios/{inventario_id}/leituras/{leitura_id} | Alterar Bem
+[*CampoApi*](doc/CampoApi.md) | [**atividadeDaSalaV1InventariosInventarioIdSalasSalaIdAtividadeGet**](doc/CampoApi.md#atividadedasalav1inventariosinventarioidsalassalaidatividadeget) | **GET** /v1/inventarios/{inventario_id}/salas/{sala_id}/atividade | Atividade Da Sala
 [*CampoApi*](doc/CampoApi.md) | [**baixarRelatorioV1InventariosInventarioIdSalasSalaIdRelatorioGet**](doc/CampoApi.md#baixarrelatoriov1inventariosinventarioidsalassalaidrelatorioget) | **GET** /v1/inventarios/{inventario_id}/salas/{sala_id}/relatorio | Baixar Relatorio
 [*CampoApi*](doc/CampoApi.md) | [**cancelarLeituraV1InventariosInventarioIdLeiturasLeituraIdCancelarPost**](doc/CampoApi.md#cancelarleiturav1inventariosinventarioidleiturasleituraidcancelarpost) | **POST** /v1/inventarios/{inventario_id}/leituras/{leitura_id}/cancelar | Cancelar Leitura
 [*CampoApi*](doc/CampoApi.md) | [**confirmarLocalV1InventariosInventarioIdSalasSalaIdConfirmarLocalPost**](doc/CampoApi.md#confirmarlocalv1inventariosinventarioidsalassalaidconfirmarlocalpost) | **POST** /v1/inventarios/{inventario_id}/salas/{sala_id}/confirmar-local | Confirmar Local
 [*CampoApi*](doc/CampoApi.md) | [**fecharV1InventariosInventarioIdSalasSalaIdFecharPost**](doc/CampoApi.md#fecharv1inventariosinventarioidsalassalaidfecharpost) | **POST** /v1/inventarios/{inventario_id}/salas/{sala_id}/fechar | Fechar
 [*CampoApi*](doc/CampoApi.md) | [**justificarV1InventariosInventarioIdSalasSalaIdJustificativasPost**](doc/CampoApi.md#justificarv1inventariosinventarioidsalassalaidjustificativaspost) | **POST** /v1/inventarios/{inventario_id}/salas/{sala_id}/justificativas | Justificar
+[*CampoApi*](doc/CampoApi.md) | [**listarBensV1InventariosInventarioIdLeiturasGet**](doc/CampoApi.md#listarbensv1inventariosinventarioidleiturasget) | **GET** /v1/inventarios/{inventario_id}/leituras | Listar Bens
 [*CampoApi*](doc/CampoApi.md) | [**listarSalasV1InventariosInventarioIdSalasGet**](doc/CampoApi.md#listarsalasv1inventariosinventarioidsalasget) | **GET** /v1/inventarios/{inventario_id}/salas | Listar Salas
 [*CampoApi*](doc/CampoApi.md) | [**obterEstadoV1InventariosInventarioIdSalasSalaIdGet**](doc/CampoApi.md#obterestadov1inventariosinventarioidsalassalaidget) | **GET** /v1/inventarios/{inventario_id}/salas/{sala_id} | Obter Estado
 [*CampoApi*](doc/CampoApi.md) | [**reabrirV1InventariosInventarioIdSalasSalaIdReabrirPost**](doc/CampoApi.md#reabrirv1inventariosinventarioidsalassalaidreabrirpost) | **POST** /v1/inventarios/{inventario_id}/salas/{sala_id}/reabrir | Reabrir
@@ -113,6 +120,7 @@ Class | Method | HTTP request | Description
 [*InventriosApi*](doc/InventriosApi.md) | [**listarInventariosV1EmpresasEmpresaIdInventariosGet**](doc/InventriosApi.md#listarinventariosv1empresasempresaidinventariosget) | **GET** /v1/empresas/{empresa_id}/inventarios | Listar Inventarios
 [*InventriosApi*](doc/InventriosApi.md) | [**obterV1InventariosInventarioIdGet**](doc/InventriosApi.md#obterv1inventariosinventarioidget) | **GET** /v1/inventarios/{inventario_id} | Obter
 [*InventriosApi*](doc/InventriosApi.md) | [**relatorioErrosV1InventariosInventarioIdBaseRelatorioErrosPost**](doc/InventriosApi.md#relatorioerrosv1inventariosinventarioidbaserelatorioerrospost) | **POST** /v1/inventarios/{inventario_id}/base/relatorio-erros | Relatorio Erros
+[*InventriosApi*](doc/InventriosApi.md) | [**unidadesFechadasV1InventariosInventarioIdUnidadesFechadasGet**](doc/InventriosApi.md#unidadesfechadasv1inventariosinventarioidunidadesfechadasget) | **GET** /v1/inventarios/{inventario_id}/unidades/fechadas | Unidades Fechadas
 [*UsuriosApi*](doc/UsuriosApi.md) | [**alterarUsuarioV1UsuariosUsuarioIdPatch**](doc/UsuriosApi.md#alterarusuariov1usuariosusuarioidpatch) | **PATCH** /v1/usuarios/{usuario_id} | Alterar Usuario
 [*UsuriosApi*](doc/UsuriosApi.md) | [**criarUsuarioV1UsuariosPost**](doc/UsuriosApi.md#criarusuariov1usuariospost) | **POST** /v1/usuarios | Criar Usuario
 [*UsuriosApi*](doc/UsuriosApi.md) | [**listarUsuariosV1UsuariosGet**](doc/UsuriosApi.md#listarusuariosv1usuariosget) | **GET** /v1/usuarios | Listar Usuarios
@@ -126,9 +134,14 @@ Class | Method | HTTP request | Description
  - [AlertaSaida](doc/AlertaSaida.md)
  - [AnalisePedida](doc/AnalisePedida.md)
  - [AnaliseSaida](doc/AnaliseSaida.md)
+ - [AndamentoEmpresa](doc/AndamentoEmpresa.md)
  - [AssistenteImportacao](doc/AssistenteImportacao.md)
  - [AssistenteImportacaoSugestaoMapeamentoValue](doc/AssistenteImportacaoSugestaoMapeamentoValue.md)
+ - [AtividadeDia](doc/AtividadeDia.md)
+ - [AtividadeSala](doc/AtividadeSala.md)
+ - [AtividadeUsuario](doc/AtividadeUsuario.md)
  - [BaseImportada](doc/BaseImportada.md)
+ - [BemDaSala](doc/BemDaSala.md)
  - [BemSugerido](doc/BemSugerido.md)
  - [CancelarLeitura](doc/CancelarLeitura.md)
  - [CategoriaInfo](doc/CategoriaInfo.md)
@@ -153,6 +166,7 @@ Class | Method | HTTP request | Description
  - [InventarioSaida](doc/InventarioSaida.md)
  - [ItemIncerto](doc/ItemIncerto.md)
  - [JustificativaEntrada](doc/JustificativaEntrada.md)
+ - [LeituraAlteracao](doc/LeituraAlteracao.md)
  - [LeituraEntrada](doc/LeituraEntrada.md)
  - [LeituraSaida](doc/LeituraSaida.md)
  - [LinhaConciliacaoSala](doc/LinhaConciliacaoSala.md)
@@ -176,6 +190,7 @@ Class | Method | HTTP request | Description
  - [Tokens](doc/Tokens.md)
  - [TrocarSenhaEntrada](doc/TrocarSenhaEntrada.md)
  - [UnidadeFechada](doc/UnidadeFechada.md)
+ - [UnidadeFechadaInfo](doc/UnidadeFechadaInfo.md)
  - [UnidadeNova](doc/UnidadeNova.md)
  - [UnidadeSaida](doc/UnidadeSaida.md)
  - [UsuarioAlteracao](doc/UsuarioAlteracao.md)
