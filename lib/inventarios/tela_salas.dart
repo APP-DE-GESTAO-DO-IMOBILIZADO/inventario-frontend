@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:inventario_api/inventario_api.dart';
 
 import '../api/cliente_api.dart';
+import '../api/conversoes.dart';
 import '../app/menu.dart';
 import '../app/rotas.dart';
 import '../auth/sessao.dart';
@@ -102,14 +103,7 @@ class TelaSalas extends ConsumerWidget {
       if (unidadeId == null || !context.mounted) return;
     }
 
-    final dados = await pedirCampos(
-      context,
-      titulo: 'Nova sala',
-      confirmar: 'Criar',
-      campos: const [
-        CampoTexto('nome', 'Nome da sala', ajuda: 'Ex.: Sala de reunião 1'),
-      ],
-    );
+    final dados = await pedirSala(context, titulo: 'Nova sala');
     if (dados == null || !context.mounted) return;
 
     final usados = {for (final s in existentes) s.codigo.toUpperCase()};
@@ -134,7 +128,8 @@ class TelaSalas extends ConsumerWidget {
           (b) => b
             ..unidadeId = unidadeId
             ..codigo = codigo
-            ..nome = dados['nome'],
+            ..nome = dados.nome
+            ..uso = enumDoTexto<SalaNovaUsoEnum>(dados.uso),
         ),
       );
     }, sucesso: 'Sala criada.');

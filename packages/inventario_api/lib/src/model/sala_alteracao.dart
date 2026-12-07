@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -12,11 +13,16 @@ part 'sala_alteracao.g.dart';
 ///
 /// Properties:
 /// * [nome] 
+/// * [uso] 
 /// * [ativo] 
 @BuiltValue()
 abstract class SalaAlteracao implements Built<SalaAlteracao, SalaAlteracaoBuilder> {
   @BuiltValueField(wireName: r'nome')
   String? get nome;
+
+  @BuiltValueField(wireName: r'uso')
+  SalaAlteracaoUsoEnum? get uso;
+  // enum usoEnum {  diario,  eventual,  };
 
   @BuiltValueField(wireName: r'ativo')
   bool? get ativo;
@@ -49,6 +55,13 @@ class _$SalaAlteracaoSerializer implements PrimitiveSerializer<SalaAlteracao> {
       yield serializers.serialize(
         object.nome,
         specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.uso != null) {
+      yield r'uso';
+      yield serializers.serialize(
+        object.uso,
+        specifiedType: const FullType.nullable(SalaAlteracaoUsoEnum),
       );
     }
     if (object.ativo != null) {
@@ -89,6 +102,14 @@ class _$SalaAlteracaoSerializer implements PrimitiveSerializer<SalaAlteracao> {
           if (valueDes == null) continue;
           result.nome = valueDes;
           break;
+        case r'uso':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(SalaAlteracaoUsoEnum),
+          ) as SalaAlteracaoUsoEnum?;
+          if (valueDes == null) continue;
+          result.uso = valueDes;
+          break;
         case r'ativo':
           final valueDes = serializers.deserialize(
             value,
@@ -124,5 +145,20 @@ class _$SalaAlteracaoSerializer implements PrimitiveSerializer<SalaAlteracao> {
     );
     return result.build();
   }
+}
+
+class SalaAlteracaoUsoEnum extends EnumClass {
+
+  @BuiltValueEnumConst(wireName: r'diario')
+  static const SalaAlteracaoUsoEnum diario = _$salaAlteracaoUsoEnum_diario;
+  @BuiltValueEnumConst(wireName: r'eventual')
+  static const SalaAlteracaoUsoEnum eventual = _$salaAlteracaoUsoEnum_eventual;
+
+  static Serializer<SalaAlteracaoUsoEnum> get serializer => _$salaAlteracaoUsoEnumSerializer;
+
+  const SalaAlteracaoUsoEnum._(String name): super(name);
+
+  static BuiltSet<SalaAlteracaoUsoEnum> get values => _$salaAlteracaoUsoEnumValues;
+  static SalaAlteracaoUsoEnum valueOf(String name) => _$salaAlteracaoUsoEnumValueOf(name);
 }
 

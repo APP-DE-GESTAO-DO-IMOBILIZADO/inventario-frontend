@@ -6,6 +6,66 @@ part of 'sala_saida.dart';
 // BuiltValueGenerator
 // **************************************************************************
 
+const SalaSaidaUsoEnum _$salaSaidaUsoEnum_diario = const SalaSaidaUsoEnum._(
+  'diario',
+);
+const SalaSaidaUsoEnum _$salaSaidaUsoEnum_eventual = const SalaSaidaUsoEnum._(
+  'eventual',
+);
+
+SalaSaidaUsoEnum _$salaSaidaUsoEnumValueOf(String name) {
+  switch (name) {
+    case 'diario':
+      return _$salaSaidaUsoEnum_diario;
+    case 'eventual':
+      return _$salaSaidaUsoEnum_eventual;
+    default:
+      throw ArgumentError(name);
+  }
+}
+
+final BuiltSet<SalaSaidaUsoEnum> _$salaSaidaUsoEnumValues =
+    BuiltSet<SalaSaidaUsoEnum>(const <SalaSaidaUsoEnum>[
+      _$salaSaidaUsoEnum_diario,
+      _$salaSaidaUsoEnum_eventual,
+    ]);
+
+Serializer<SalaSaidaUsoEnum> _$salaSaidaUsoEnumSerializer =
+    _$SalaSaidaUsoEnumSerializer();
+
+class _$SalaSaidaUsoEnumSerializer
+    implements PrimitiveSerializer<SalaSaidaUsoEnum> {
+  static const Map<String, Object> _toWire = const <String, Object>{
+    'diario': 'diario',
+    'eventual': 'eventual',
+  };
+  static const Map<Object, String> _fromWire = const <Object, String>{
+    'diario': 'diario',
+    'eventual': 'eventual',
+  };
+
+  @override
+  final Iterable<Type> types = const <Type>[SalaSaidaUsoEnum];
+  @override
+  final String wireName = 'SalaSaidaUsoEnum';
+
+  @override
+  Object serialize(
+    Serializers serializers,
+    SalaSaidaUsoEnum object, {
+    FullType specifiedType = FullType.unspecified,
+  }) => _toWire[object.name] ?? object.name;
+
+  @override
+  SalaSaidaUsoEnum deserialize(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+  }) => SalaSaidaUsoEnum.valueOf(
+    _fromWire[serialized] ?? (serialized is String ? serialized : ''),
+  );
+}
+
 class _$SalaSaida extends SalaSaida {
   @override
   final String id;
@@ -18,6 +78,8 @@ class _$SalaSaida extends SalaSaida {
   @override
   final String nome;
   @override
+  final SalaSaidaUsoEnum uso;
+  @override
   final bool ativo;
 
   factory _$SalaSaida([void Function(SalaSaidaBuilder)? updates]) =>
@@ -29,6 +91,7 @@ class _$SalaSaida extends SalaSaida {
     required this.unidadeId,
     required this.codigo,
     required this.nome,
+    required this.uso,
     required this.ativo,
   }) : super._();
   @override
@@ -47,6 +110,7 @@ class _$SalaSaida extends SalaSaida {
         unidadeId == other.unidadeId &&
         codigo == other.codigo &&
         nome == other.nome &&
+        uso == other.uso &&
         ativo == other.ativo;
   }
 
@@ -58,6 +122,7 @@ class _$SalaSaida extends SalaSaida {
     _$hash = $jc(_$hash, unidadeId.hashCode);
     _$hash = $jc(_$hash, codigo.hashCode);
     _$hash = $jc(_$hash, nome.hashCode);
+    _$hash = $jc(_$hash, uso.hashCode);
     _$hash = $jc(_$hash, ativo.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -71,6 +136,7 @@ class _$SalaSaida extends SalaSaida {
           ..add('unidadeId', unidadeId)
           ..add('codigo', codigo)
           ..add('nome', nome)
+          ..add('uso', uso)
           ..add('ativo', ativo))
         .toString();
   }
@@ -99,6 +165,10 @@ class SalaSaidaBuilder implements Builder<SalaSaida, SalaSaidaBuilder> {
   String? get nome => _$this._nome;
   set nome(String? nome) => _$this._nome = nome;
 
+  SalaSaidaUsoEnum? _uso;
+  SalaSaidaUsoEnum? get uso => _$this._uso;
+  set uso(SalaSaidaUsoEnum? uso) => _$this._uso = uso;
+
   bool? _ativo;
   bool? get ativo => _$this._ativo;
   set ativo(bool? ativo) => _$this._ativo = ativo;
@@ -115,6 +185,7 @@ class SalaSaidaBuilder implements Builder<SalaSaida, SalaSaidaBuilder> {
       _unidadeId = $v.unidadeId;
       _codigo = $v.codigo;
       _nome = $v.nome;
+      _uso = $v.uso;
       _ativo = $v.ativo;
       _$v = null;
     }
@@ -159,6 +230,7 @@ class SalaSaidaBuilder implements Builder<SalaSaida, SalaSaidaBuilder> {
             r'SalaSaida',
             'nome',
           ),
+          uso: BuiltValueNullFieldError.checkNotNull(uso, r'SalaSaida', 'uso'),
           ativo: BuiltValueNullFieldError.checkNotNull(
             ativo,
             r'SalaSaida',

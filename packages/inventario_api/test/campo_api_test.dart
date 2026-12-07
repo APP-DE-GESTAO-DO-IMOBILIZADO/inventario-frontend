@@ -16,6 +16,24 @@ void main() {
       // TODO
     });
 
+    // Alterar Bem
+    //
+    // Corrige um bem registrado (categoria, plaqueta, estado, descrição). Sala fechada não aceita: reabra antes. O que mudou fica na trilha, com o valor anterior.
+    //
+    //Future<BemDaSala> alterarBemV1InventariosInventarioIdLeiturasLeituraIdPatch(String inventarioId, String leituraId, LeituraAlteracao leituraAlteracao) async
+    test('test alterarBemV1InventariosInventarioIdLeiturasLeituraIdPatch', () async {
+      // TODO
+    });
+
+    // Atividade Da Sala
+    //
+    // Calendário da sala: em quais dias do mês alguém mexeu nela (contagem, bem, foto, fechamento...). Todos os perfis veem os dias; quem mexeu, só admin e gestor.
+    //
+    //Future<AtividadeSala> atividadeDaSalaV1InventariosInventarioIdSalasSalaIdAtividadeGet(String inventarioId, String salaId, String mes, { int fusoMin }) async
+    test('test atividadeDaSalaV1InventariosInventarioIdSalasSalaIdAtividadeGet', () async {
+      // TODO
+    });
+
     // Baixar Relatorio
     //
     //Future<JsonObject> baixarRelatorioV1InventariosInventarioIdSalasSalaIdRelatorioGet(String inventarioId, String salaId) async
@@ -56,6 +74,15 @@ void main() {
     //
     //Future<EstadoSala> justificarV1InventariosInventarioIdSalasSalaIdJustificativasPost(String inventarioId, String salaId, JustificativaEntrada justificativaEntrada) async
     test('test justificarV1InventariosInventarioIdSalasSalaIdJustificativasPost', () async {
+      // TODO
+    });
+
+    // Listar Bens
+    //
+    // Todos os bens registrados no inventário, com a sala de cada um.
+    //
+    //Future<BuiltList<BemDaSala>> listarBensV1InventariosInventarioIdLeiturasGet(String inventarioId) async
+    test('test listarBensV1InventariosInventarioIdLeiturasGet', () async {
       // TODO
     });
 

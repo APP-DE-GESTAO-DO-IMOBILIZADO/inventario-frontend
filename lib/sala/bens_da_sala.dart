@@ -7,11 +7,13 @@ import 'package:uuid/uuid.dart';
 import '../api/cliente_api.dart';
 import '../api/conversoes.dart';
 import '../api/erros.dart';
+import '../auth/sessao.dart';
 import '../comum/widgets.dart';
 import '../gestao/dados_gestao.dart';
 import '../inventarios/dados.dart';
 
-const _estados = <String, String>{
+/// Estado de conservação do bem, como aparece na tela.
+const rotulosEstado = <String, String>{
   'bom': 'Bom',
   'regular': 'Regular',
   'ruim': 'Ruim',
@@ -27,9 +29,36 @@ Future<bool> adicionarBem(
 }) async {
   final adicionou = await showDialog<bool>(
     context: context,
-    builder: (_) => _FormBem(chave: chave, categoriaInicial: categoria),
+    builder: (_) => _FormBem(
+      inventarioId: chave.inventarioId,
+      salaId: chave.salaId,
+      categoriaInicial: categoria,
+    ),
   );
   return adicionou == true;
+}
+
+/// Um bem já registrado, para corrigir.
+typedef BemExistente = ({
+  String id,
+  String categoria,
+  String? codigo,
+  String? estado,
+  String? descricao,
+});
+
+/// Corrige um bem (admin e gestor): categoria, plaqueta, estado e descrição.
+/// Devolve verdadeiro quando salvou.
+Future<bool> editarBem(
+  BuildContext context, {
+  required String inventarioId,
+  required BemExistente bem,
+}) async {
+  final salvou = await showDialog<bool>(
+    context: context,
+    builder: (_) => _FormBem(inventarioId: inventarioId, existente: bem),
+  );
+  return salvou == true;
 }
 
 /// Os bens registrados um a um na sala: lista, "Adicionar bem" e remoção.
@@ -89,6 +118,8 @@ class CartaoBens extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
+    final edita =
+        !estado.fechada && fazGestao(ref.watch(sessaoProvider).usuario?.perfil);
     final bens = estado.leituras.toList()
       ..sort((a, b) => b.registradoEm.compareTo(a.registradoEm));
     return Card(
@@ -113,13 +144,30 @@ class CartaoBens extends ConsumerWidget {
                       : Icons.qr_code_2,
                 ),
                 title: Text(_titulo(bem)),
+                onTap: !edita
+                    ? null
+                    : () async {
+                        final ok = await editarBem(
+                          context,
+                          inventarioId: chave.inventarioId,
+                          bem: (
+                            id: bem.id,
+                            categoria: bem.categoria,
+                            codigo: bem.codigo,
+                            estado: bem.estado,
+                            descricao: bem.descricao,
+                          ),
+                        );
+                        if (ok) ref.invalidate(estadoSalaProvider(chave));
+                      },
                 subtitle: Text(
                   [
                     rotuloCategoria(bem.categoria),
                     bem.codigo == null
                         ? 'Sem plaqueta'
                         : 'Plaqueta ${bem.codigo}',
-                    if (bem.estado != null) _estados[bem.estado] ?? bem.estado!,
+                    if (bem.estado != null)
+                      rotulosEstado[bem.estado] ?? bem.estado!,
                   ].join(' · '),
                 ),
                 trailing: estado.fechada
@@ -147,10 +195,21 @@ class CartaoBens extends ConsumerWidget {
 }
 
 class _FormBem extends ConsumerStatefulWidget {
-  const _FormBem({required this.chave, this.categoriaInicial});
+  const _FormBem({
+    required this.inventarioId,
+    this.salaId,
+    this.categoriaInicial,
+    this.existente,
+  });
 
-  final ChaveSala chave;
+  final String inventarioId;
+
+  /// Sala do bem novo. Na edição não precisa: o bem já tem sala.
+  final String? salaId;
   final String? categoriaInicial;
+
+  /// Com ele, o formulário corrige este bem em vez de criar outro.
+  final BemExistente? existente;
 
   @override
   ConsumerState<_FormBem> createState() => _FormBemState();
@@ -158,10 +217,15 @@ class _FormBem extends ConsumerStatefulWidget {
 
 class _FormBemState extends ConsumerState<_FormBem> {
   final _form = GlobalKey<FormState>();
-  final _descricao = TextEditingController();
-  final _plaqueta = TextEditingController();
-  late String? _categoria = widget.categoriaInicial;
-  String? _estado;
+  late final _descricao = TextEditingController(
+    text: widget.existente?.descricao ?? '',
+  );
+  late final _plaqueta = TextEditingController(
+    text: widget.existente?.codigo ?? '',
+  );
+  late String? _categoria =
+      widget.existente?.categoria ?? widget.categoriaInicial;
+  late String? _estado = widget.existente?.estado;
   bool _salvando = false;
   String? _erro;
 
@@ -179,6 +243,33 @@ class _FormBemState extends ConsumerState<_FormBem> {
     if (codigo != null) setState(() => _plaqueta.text = codigo);
   }
 
+  Future<void> _salvarEdicao(BemExistente bem) async {
+    final plaqueta = _plaqueta.text.trim();
+    final descricao = _descricao.text.trim();
+    final alteracao = LeituraAlteracao((a) {
+      if (_categoria != bem.categoria) {
+        a.categoria = enumDoTexto<LeituraAlteracaoCategoriaEnum>(_categoria!);
+      }
+      // Vazio tira a plaqueta: o bem passa a ser sem plaqueta.
+      if (plaqueta != (bem.codigo ?? '')) a.codigo = plaqueta;
+      if (_estado != null && _estado != bem.estado) {
+        a.estado = enumDoTexto<LeituraAlteracaoEstadoEnum>(_estado!);
+      }
+      if (descricao != (bem.descricao ?? '')) a.descricao = descricao;
+    });
+    await ref
+        .read(clienteApiProvider)
+        .getCampoApi()
+        .alterarBemV1InventariosInventarioIdLeiturasLeituraIdPatch(
+          inventarioId: widget.inventarioId,
+          leituraId: bem.id,
+          leituraAlteracao: alteracao,
+        );
+    if (!mounted) return;
+    avisar(context, 'Bem atualizado.');
+    Navigator.pop(context, true);
+  }
+
   Future<void> _salvar() async {
     if (!_form.currentState!.validate()) return;
     setState(() {
@@ -188,17 +279,22 @@ class _FormBemState extends ConsumerState<_FormBem> {
     final plaqueta = _plaqueta.text.trim();
     final descricao = _descricao.text.trim();
     try {
+      final existente = widget.existente;
+      if (existente != null) {
+        await _salvarEdicao(existente);
+        return;
+      }
       final r = await ref
           .read(clienteApiProvider)
           .getCampoApi()
           .receberLeiturasV1InventariosInventarioIdLeiturasLotePost(
-            inventarioId: widget.chave.inventarioId,
+            inventarioId: widget.inventarioId,
             loteLeituras: LoteLeituras(
               (b) => b.leituras.add(
                 LeituraEntrada((l) {
                   l
                     ..id = const Uuid().v4()
-                    ..salaId = widget.chave.salaId
+                    ..salaId = widget.salaId
                     ..categoria = enumDoTexto<LeituraEntradaCategoriaEnum>(
                       _categoria!,
                     )
@@ -247,7 +343,7 @@ class _FormBemState extends ConsumerState<_FormBem> {
   Widget build(BuildContext context) {
     final categorias = ref.watch(categoriasProvider).value ?? const [];
     return AlertDialog(
-      title: const Text('Adicionar bem'),
+      title: Text(widget.existente == null ? 'Adicionar bem' : 'Editar bem'),
       content: Form(
         key: _form,
         child: SingleChildScrollView(
@@ -309,8 +405,10 @@ class _FormBemState extends ConsumerState<_FormBem> {
                   border: OutlineInputBorder(),
                 ),
                 items: [
-                  const DropdownMenuItem(child: Text('Não informar')),
-                  for (final e in _estados.entries)
+                  // Estado já informado pode mudar, mas não voltar a vazio.
+                  if (widget.existente?.estado == null)
+                    const DropdownMenuItem(child: Text('Não informar')),
+                  for (final e in rotulosEstado.entries)
                     DropdownMenuItem(value: e.key, child: Text(e.value)),
                 ],
                 onChanged: (v) => setState(() => _estado = v),
@@ -333,7 +431,11 @@ class _FormBemState extends ConsumerState<_FormBem> {
         ),
         FilledButton(
           onPressed: _salvando ? null : _salvar,
-          child: Text(_salvando ? 'Salvando...' : 'Adicionar'),
+          child: Text(
+            _salvando
+                ? 'Salvando...'
+                : (widget.existente == null ? 'Adicionar' : 'Salvar'),
+          ),
         ),
       ],
     );

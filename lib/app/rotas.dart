@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../auth/sessao.dart';
 import '../auth/tela_login.dart';
 import '../auth/tela_trocar_senha.dart';
+import '../gestao/tela_bens.dart';
 import '../gestao/tela_estrutura.dart';
 import '../gestao/tela_faltas.dart';
 import '../gestao/tela_logs.dart';
@@ -18,8 +19,8 @@ import '../sala/tela_contagem_manual.dart';
 import '../sala/tela_gravar.dart';
 import '../sala/tela_orientacoes.dart';
 import '../sala/tela_processamento.dart';
-import '../sala/tela_revisao.dart';
 import '../sala/tela_sala.dart';
+import '../sala/tela_sugestoes.dart';
 
 /// Navegação do app. Quem não está logado só vê o login; quem está com senha
 /// provisória só vê a troca de senha.
@@ -64,7 +65,32 @@ final rotasProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/', builder: (_, _) => const TelaInicio()),
       GoRoute(path: '/usuarios', builder: (_, _) => const TelaUsuarios()),
-      GoRoute(path: '/registros', builder: (_, _) => const TelaLogs()),
+      GoRoute(path: '/bens', builder: (_, _) => const TelaBens()),
+      GoRoute(
+        path: '/registros',
+        builder: (_, s) {
+          final q = s.uri.queryParameters;
+          final dia = DateTime.tryParse(q['dia'] ?? '');
+          final comFiltro = q.keys.any(
+            (k) => const {'empresa', 'sala', 'usuario', 'dia'}.contains(k),
+          );
+          return TelaLogs(
+            inicial: comFiltro
+                ? (
+                    empresaId: q['empresa'],
+                    salaId: q['sala'],
+                    usuarioId: q['usuario'],
+                    acao: null,
+                    dia: dia == null
+                        ? null
+                        : DateTime(dia.year, dia.month, dia.day),
+                  )
+                : null,
+            salaNome: q['salaNome'],
+            usuarioNome: q['usuarioNome'],
+          );
+        },
+      ),
       GoRoute(
         path: '/empresas/:empresa/estrutura',
         builder: (_, s) => TelaEstrutura(
@@ -124,8 +150,8 @@ final rotasProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(
-            path: 'revisao/:analise',
-            builder: (_, s) => TelaRevisao(
+            path: 'sugestoes/:analise',
+            builder: (_, s) => TelaSugestoes(
               chave: chave(s),
               analiseId: s.pathParameters['analise']!,
             ),

@@ -138,7 +138,7 @@ class _TelaProcessamentoState extends ConsumerState<TelaProcessamento> {
 
       // 3. Pedido da contagem por IA.
       _mostrar('Pedindo a contagem por IA...');
-      await api
+      final pedido = await api
           .getIaApi()
           .pedirAnaliseV1InventariosInventarioIdSalasSalaIdAnalisesPost(
             inventarioId: chave.inventarioId,
@@ -152,12 +152,9 @@ class _TelaProcessamentoState extends ConsumerState<TelaProcessamento> {
             ),
           );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Vídeo enviado. A IA já está analisando.'),
-        ),
+      context.pushReplacement(
+        caminhoSala(chave, 'sugestoes/${pedido.data!.id}'),
       );
-      context.pop();
     } catch (e) {
       if (!mounted) return;
       setState(() {

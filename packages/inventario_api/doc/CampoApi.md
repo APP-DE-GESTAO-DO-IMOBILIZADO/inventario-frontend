@@ -10,11 +10,14 @@ All URIs are relative to *http://localhost*
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**ajustarV1InventariosInventarioIdSalasSalaIdContagemAjustesPost**](CampoApi.md#ajustarv1inventariosinventarioidsalassalaidcontagemajustespost) | **POST** /v1/inventarios/{inventario_id}/salas/{sala_id}/contagem/ajustes | Ajustar
+[**alterarBemV1InventariosInventarioIdLeiturasLeituraIdPatch**](CampoApi.md#alterarbemv1inventariosinventarioidleiturasleituraidpatch) | **PATCH** /v1/inventarios/{inventario_id}/leituras/{leitura_id} | Alterar Bem
+[**atividadeDaSalaV1InventariosInventarioIdSalasSalaIdAtividadeGet**](CampoApi.md#atividadedasalav1inventariosinventarioidsalassalaidatividadeget) | **GET** /v1/inventarios/{inventario_id}/salas/{sala_id}/atividade | Atividade Da Sala
 [**baixarRelatorioV1InventariosInventarioIdSalasSalaIdRelatorioGet**](CampoApi.md#baixarrelatoriov1inventariosinventarioidsalassalaidrelatorioget) | **GET** /v1/inventarios/{inventario_id}/salas/{sala_id}/relatorio | Baixar Relatorio
 [**cancelarLeituraV1InventariosInventarioIdLeiturasLeituraIdCancelarPost**](CampoApi.md#cancelarleiturav1inventariosinventarioidleiturasleituraidcancelarpost) | **POST** /v1/inventarios/{inventario_id}/leituras/{leitura_id}/cancelar | Cancelar Leitura
 [**confirmarLocalV1InventariosInventarioIdSalasSalaIdConfirmarLocalPost**](CampoApi.md#confirmarlocalv1inventariosinventarioidsalassalaidconfirmarlocalpost) | **POST** /v1/inventarios/{inventario_id}/salas/{sala_id}/confirmar-local | Confirmar Local
 [**fecharV1InventariosInventarioIdSalasSalaIdFecharPost**](CampoApi.md#fecharv1inventariosinventarioidsalassalaidfecharpost) | **POST** /v1/inventarios/{inventario_id}/salas/{sala_id}/fechar | Fechar
 [**justificarV1InventariosInventarioIdSalasSalaIdJustificativasPost**](CampoApi.md#justificarv1inventariosinventarioidsalassalaidjustificativaspost) | **POST** /v1/inventarios/{inventario_id}/salas/{sala_id}/justificativas | Justificar
+[**listarBensV1InventariosInventarioIdLeiturasGet**](CampoApi.md#listarbensv1inventariosinventarioidleiturasget) | **GET** /v1/inventarios/{inventario_id}/leituras | Listar Bens
 [**listarSalasV1InventariosInventarioIdSalasGet**](CampoApi.md#listarsalasv1inventariosinventarioidsalasget) | **GET** /v1/inventarios/{inventario_id}/salas | Listar Salas
 [**obterEstadoV1InventariosInventarioIdSalasSalaIdGet**](CampoApi.md#obterestadov1inventariosinventarioidsalassalaidget) | **GET** /v1/inventarios/{inventario_id}/salas/{sala_id} | Obter Estado
 [**reabrirV1InventariosInventarioIdSalasSalaIdReabrirPost**](CampoApi.md#reabrirv1inventariosinventarioidsalassalaidreabrirpost) | **POST** /v1/inventarios/{inventario_id}/salas/{sala_id}/reabrir | Reabrir
@@ -65,6 +68,102 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **alterarBemV1InventariosInventarioIdLeiturasLeituraIdPatch**
+> BemDaSala alterarBemV1InventariosInventarioIdLeiturasLeituraIdPatch(inventarioId, leituraId, leituraAlteracao)
+
+Alterar Bem
+
+Corrige um bem registrado (categoria, plaqueta, estado, descrição). Sala fechada não aceita: reabra antes. O que mudou fica na trilha, com o valor anterior.
+
+### Example
+```dart
+import 'package:inventario_api/api.dart';
+
+final api = InventarioApi().getCampoApi();
+final String inventarioId = inventarioId_example; // String | 
+final String leituraId = leituraId_example; // String | 
+final LeituraAlteracao leituraAlteracao = ; // LeituraAlteracao | 
+
+try {
+    final response = api.alterarBemV1InventariosInventarioIdLeiturasLeituraIdPatch(inventarioId, leituraId, leituraAlteracao);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling CampoApi->alterarBemV1InventariosInventarioIdLeiturasLeituraIdPatch: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **inventarioId** | **String**|  | 
+ **leituraId** | **String**|  | 
+ **leituraAlteracao** | [**LeituraAlteracao**](LeituraAlteracao.md)|  | 
+
+### Return type
+
+[**BemDaSala**](BemDaSala.md)
+
+### Authorization
+
+[HTTPBearer](../README.md#HTTPBearer)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **atividadeDaSalaV1InventariosInventarioIdSalasSalaIdAtividadeGet**
+> AtividadeSala atividadeDaSalaV1InventariosInventarioIdSalasSalaIdAtividadeGet(inventarioId, salaId, mes, fusoMin)
+
+Atividade Da Sala
+
+Calendário da sala: em quais dias do mês alguém mexeu nela (contagem, bem, foto, fechamento...). Todos os perfis veem os dias; quem mexeu, só admin e gestor.
+
+### Example
+```dart
+import 'package:inventario_api/api.dart';
+
+final api = InventarioApi().getCampoApi();
+final String inventarioId = inventarioId_example; // String | 
+final String salaId = salaId_example; // String | 
+final String mes = mes_example; // String | AAAA-MM
+final int fusoMin = 56; // int | Fuso do aparelho, em minutos
+
+try {
+    final response = api.atividadeDaSalaV1InventariosInventarioIdSalasSalaIdAtividadeGet(inventarioId, salaId, mes, fusoMin);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling CampoApi->atividadeDaSalaV1InventariosInventarioIdSalasSalaIdAtividadeGet: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **inventarioId** | **String**|  | 
+ **salaId** | **String**|  | 
+ **mes** | **String**| AAAA-MM | 
+ **fusoMin** | **int**| Fuso do aparelho, em minutos | [optional] [default to -180]
+
+### Return type
+
+[**AtividadeSala**](AtividadeSala.md)
+
+### Authorization
+
+[HTTPBearer](../README.md#HTTPBearer)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
  - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -295,6 +394,49 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **listarBensV1InventariosInventarioIdLeiturasGet**
+> BuiltList<BemDaSala> listarBensV1InventariosInventarioIdLeiturasGet(inventarioId)
+
+Listar Bens
+
+Todos os bens registrados no inventário, com a sala de cada um.
+
+### Example
+```dart
+import 'package:inventario_api/api.dart';
+
+final api = InventarioApi().getCampoApi();
+final String inventarioId = inventarioId_example; // String | 
+
+try {
+    final response = api.listarBensV1InventariosInventarioIdLeiturasGet(inventarioId);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling CampoApi->listarBensV1InventariosInventarioIdLeiturasGet: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **inventarioId** | **String**|  | 
+
+### Return type
+
+[**BuiltList&lt;BemDaSala&gt;**](BemDaSala.md)
+
+### Authorization
+
+[HTTPBearer](../README.md#HTTPBearer)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
  - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

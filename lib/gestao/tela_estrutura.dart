@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventario_api/inventario_api.dart';
 
 import '../api/cliente_api.dart';
+import '../api/conversoes.dart';
 import '../comum/widgets.dart';
 import 'dados_gestao.dart';
 
@@ -62,19 +63,10 @@ class TelaEstrutura extends ConsumerWidget {
     WidgetRef ref,
     UnidadeSaida unidade,
   ) async {
-    final dados = await pedirCampos(
+    final dados = await pedirSala(
       context,
       titulo: 'Nova sala em ${unidade.nome}',
-      confirmar: 'Criar',
-      campos: const [
-        CampoTexto(
-          'codigo',
-          'Código',
-          ajuda: 'Como está na planilha do cliente. Ex.: S01',
-          validar: validarCodigo,
-        ),
-        CampoTexto('nome', 'Nome', ajuda: 'Ex.: Sala de reunião 1'),
-      ],
+      comCodigo: true,
     );
     if (dados == null || !context.mounted) return;
     await tentar(
@@ -87,8 +79,9 @@ class TelaEstrutura extends ConsumerWidget {
             salaNova: SalaNova(
               (b) => b
                 ..unidadeId = unidade.id
-                ..codigo = dados['codigo']
-                ..nome = dados['nome'],
+                ..codigo = dados.codigo
+                ..nome = dados.nome
+                ..uso = enumDoTexto<SalaNovaUsoEnum>(dados.uso),
             ),
           ),
       sucesso: 'Sala criada.',
@@ -116,6 +109,16 @@ class TelaEstrutura extends ConsumerWidget {
               onTap: () => Navigator.pop(context, 'renomear'),
             ),
             ListTile(
+              leading: const Icon(Icons.event_repeat),
+              title: Text(
+                textoDoEnum(sala.uso) == 'diario'
+                    ? 'Mudar para uso eventual'
+                    : 'Mudar para uso diário',
+              ),
+              subtitle: Text('Hoje: ${rotulosUso[textoDoEnum(sala.uso)]}'),
+              onTap: () => Navigator.pop(context, 'uso'),
+            ),
+            ListTile(
               leading: Icon(
                 sala.ativo ? Icons.block : Icons.check_circle_outline,
               ),
@@ -139,6 +142,11 @@ class TelaEstrutura extends ConsumerWidget {
       );
       if (dados == null) return;
       alteracao = SalaAlteracao((b) => b..nome = dados['nome']);
+    } else if (acao == 'uso') {
+      final novo = textoDoEnum(sala.uso) == 'diario' ? 'eventual' : 'diario';
+      alteracao = SalaAlteracao(
+        (b) => b..uso = enumDoTexto<SalaAlteracaoUsoEnum>(novo),
+      );
     } else {
       alteracao = SalaAlteracao((b) => b..ativo = !sala.ativo);
     }
@@ -225,12 +233,12 @@ class TelaEstrutura extends ConsumerWidget {
                               : Icons.no_meeting_room_outlined,
                         ),
                         title: Text('${s.codigo} · ${s.nome}'),
-                        subtitle: s.ativo
-                            ? null
-                            : const Align(
-                                alignment: Alignment.centerLeft,
-                                child: Etiqueta('Desativada', alerta: true),
-                              ),
+                        subtitle: Align(
+                          alignment: Alignment.centerLeft,
+                          child: s.ativo
+                              ? Etiqueta(rotulosUso[textoDoEnum(s.uso)] ?? '')
+                              : const Etiqueta('Desativada', alerta: true),
+                        ),
                         trailing: const Icon(Icons.more_vert),
                         onTap: () => _acoesDaSala(context, ref, s),
                       ),

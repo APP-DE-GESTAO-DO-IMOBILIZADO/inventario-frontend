@@ -13,7 +13,16 @@ typedef FiltroLogs = ({
   String? salaId,
   String? usuarioId,
   String? acao,
+
+  /// Dia (no fuso do aparelho): mostra só o que aconteceu nele.
+  DateTime? dia,
 });
+
+DateTime? _desde(FiltroLogs f) => f.dia?.toUtc();
+
+DateTime? _ate(FiltroLogs f) => f.dia == null
+    ? null
+    : DateTime(f.dia!.year, f.dia!.month, f.dia!.day + 1).toUtc();
 
 final _logsProvider = FutureProvider.autoDispose
     .family<List<RegistroAuditoriaSaida>, FiltroLogs>((ref, f) async {
@@ -25,6 +34,8 @@ final _logsProvider = FutureProvider.autoDispose
             salaId: f.salaId,
             usuarioId: f.usuarioId,
             acao: f.acao,
+            desde: _desde(f),
+            ate: _ate(f),
           );
       return r.data!.toList();
     });
@@ -38,6 +49,8 @@ final _rankingProvider = FutureProvider.autoDispose
             empresaId: f.empresaId,
             salaId: f.salaId,
             acao: f.acao,
+            desde: _desde(f),
+            ate: _ate(f),
           );
       return r.data!.toList();
     });
@@ -90,21 +103,26 @@ String _dataHora(DateTime quando) {
 }
 
 /// Registros do sistema (trilha de auditoria): as últimas ações e quem mais
-/// mudou, com filtro por empresa, sala, usuário e ação. Só o admin abre.
+/// mudou, com filtro por empresa, sala, usuário, ação e dia. O admin abre pelo
+/// menu; admin e gestor também pelo calendário da sala, já com os filtros.
 class TelaLogs extends ConsumerStatefulWidget {
-  const TelaLogs({super.key});
+  const TelaLogs({super.key, this.inicial, this.salaNome, this.usuarioNome});
+
+  final FiltroLogs? inicial;
+
+  /// Nomes para os filtros que chegam prontos (a sala pode ser de uma empresa
+  /// que não está escolhida no filtro).
+  final String? salaNome;
+  final String? usuarioNome;
 
   @override
   ConsumerState<TelaLogs> createState() => _TelaLogsState();
 }
 
 class _TelaLogsState extends ConsumerState<TelaLogs> {
-  FiltroLogs _filtro = (
-    empresaId: null,
-    salaId: null,
-    usuarioId: null,
-    acao: null,
-  );
+  late FiltroLogs _filtro =
+      widget.inicial ??
+      (empresaId: null, salaId: null, usuarioId: null, acao: null, dia: null);
   bool _ranking = false;
 
   /// Lista de opções numa folha. Devolve '' para "todos" e null se fechou.
@@ -162,6 +180,7 @@ class _TelaLogsState extends ConsumerState<TelaLogs> {
         salaId: null,
         usuarioId: _filtro.usuarioId,
         acao: _filtro.acao,
+        dia: _filtro.dia,
       );
     });
   }
@@ -177,6 +196,7 @@ class _TelaLogsState extends ConsumerState<TelaLogs> {
         salaId: r.isEmpty ? null : r,
         usuarioId: _filtro.usuarioId,
         acao: _filtro.acao,
+        dia: _filtro.dia,
       );
     });
   }
@@ -192,9 +212,33 @@ class _TelaLogsState extends ConsumerState<TelaLogs> {
         salaId: _filtro.salaId,
         usuarioId: r.isEmpty ? null : r,
         acao: _filtro.acao,
+        dia: _filtro.dia,
       );
     });
   }
+
+  Future<void> _filtrarDia() async {
+    final hoje = DateTime.now();
+    final escolhido = await showDatePicker(
+      context: context,
+      initialDate: _filtro.dia ?? hoje,
+      firstDate: DateTime(2024),
+      lastDate: hoje,
+      helpText: 'Mostrar só este dia',
+    );
+    if (escolhido == null) return;
+    _mudarDia(DateUtils.dateOnly(escolhido));
+  }
+
+  void _mudarDia(DateTime? dia) => setState(() {
+    _filtro = (
+      empresaId: _filtro.empresaId,
+      salaId: _filtro.salaId,
+      usuarioId: _filtro.usuarioId,
+      acao: _filtro.acao,
+      dia: dia,
+    );
+  });
 
   Future<void> _filtrarAcao() async {
     final r = await _escolher('Ação', 'Todas as ações', _acoes, _filtro.acao);
@@ -205,6 +249,7 @@ class _TelaLogsState extends ConsumerState<TelaLogs> {
         salaId: _filtro.salaId,
         usuarioId: _filtro.usuarioId,
         acao: r.isEmpty ? null : r,
+        dia: _filtro.dia,
       );
     });
   }
@@ -311,23 +356,60 @@ class _TelaLogsState extends ConsumerState<TelaLogs> {
                 _chip(
                   'Sala',
                   nomeDe(
-                    salas,
-                    (s) => s.id == _filtro.salaId,
-                    (s) => '${s.codigo} · ${s.nome}',
-                  ),
-                  // A sala só pode ser escolhida depois da empresa.
-                  _filtro.empresaId == null ? null : () => _filtrarSala(salas),
+                        salas,
+                        (s) => s.id == _filtro.salaId,
+                        (s) => '${s.codigo} · ${s.nome}',
+                      ) ??
+                      (_filtro.salaId == widget.inicial?.salaId &&
+                              _filtro.salaId != null
+                          ? widget.salaNome ?? 'Sala'
+                          : null),
+                  // A sala só pode ser escolhida depois da empresa; a que veio
+                  // pronta do calendário sai com um toque.
+                  _filtro.empresaId == null
+                      ? (_filtro.salaId == null
+                            ? null
+                            : () => setState(() {
+                                _filtro = (
+                                  empresaId: null,
+                                  salaId: null,
+                                  usuarioId: _filtro.usuarioId,
+                                  acao: _filtro.acao,
+                                  dia: _filtro.dia,
+                                );
+                              }))
+                      : () => _filtrarSala(salas),
                 ),
                 if (!_ranking)
                   _chip(
                     'Usuário',
                     nomeDe(
-                      usuarios,
-                      (u) => u.id == _filtro.usuarioId,
-                      (u) => u.nome,
-                    ),
+                          usuarios,
+                          (u) => u.id == _filtro.usuarioId,
+                          (u) => u.nome,
+                        ) ??
+                        (_filtro.usuarioId != null &&
+                                _filtro.usuarioId == widget.inicial?.usuarioId
+                            ? widget.usuarioNome ?? 'Usuário'
+                            : null),
                     () => _filtrarUsuario(usuarios),
                   ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: InputChip(
+                    label: Text(
+                      _filtro.dia == null
+                          ? 'Data'
+                          : '${_dois(_filtro.dia!.day)}/'
+                                '${_dois(_filtro.dia!.month)}/${_filtro.dia!.year}',
+                    ),
+                    selected: _filtro.dia != null,
+                    onPressed: _filtrarDia,
+                    onDeleted: _filtro.dia == null
+                        ? null
+                        : () => _mudarDia(null),
+                  ),
+                ),
                 _chip(
                   'Ação',
                   _filtro.acao == null ? null : _nomeAcao(_filtro.acao!),
@@ -433,6 +515,7 @@ class _TelaLogsState extends ConsumerState<TelaLogs> {
                           salaId: _filtro.salaId,
                           usuarioId: a.usuarioId,
                           acao: _filtro.acao,
+                          dia: _filtro.dia,
                         );
                       }),
               );

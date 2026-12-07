@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -14,6 +15,7 @@ part 'sala_nova.g.dart';
 /// * [unidadeId] 
 /// * [codigo] 
 /// * [nome] 
+/// * [uso] 
 @BuiltValue()
 abstract class SalaNova implements Built<SalaNova, SalaNovaBuilder> {
   @BuiltValueField(wireName: r'unidade_id')
@@ -25,12 +27,17 @@ abstract class SalaNova implements Built<SalaNova, SalaNovaBuilder> {
   @BuiltValueField(wireName: r'nome')
   String get nome;
 
+  @BuiltValueField(wireName: r'uso')
+  SalaNovaUsoEnum? get uso;
+  // enum usoEnum {  diario,  eventual,  };
+
   SalaNova._();
 
   factory SalaNova([void updates(SalaNovaBuilder b)]) = _$SalaNova;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(SalaNovaBuilder b) => b;
+  static void _defaults(SalaNovaBuilder b) => b
+      ..uso = const SalaNovaUsoEnum._('diario');
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SalaNova> get serializer => _$SalaNovaSerializer();
@@ -63,6 +70,13 @@ class _$SalaNovaSerializer implements PrimitiveSerializer<SalaNova> {
       object.nome,
       specifiedType: const FullType(String),
     );
+    if (object.uso != null) {
+      yield r'uso';
+      yield serializers.serialize(
+        object.uso,
+        specifiedType: const FullType(SalaNovaUsoEnum),
+      );
+    }
   }
 
   @override
@@ -107,6 +121,13 @@ class _$SalaNovaSerializer implements PrimitiveSerializer<SalaNova> {
           ) as String;
           result.nome = valueDes;
           break;
+        case r'uso':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SalaNovaUsoEnum),
+          ) as SalaNovaUsoEnum;
+          result.uso = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -134,5 +155,20 @@ class _$SalaNovaSerializer implements PrimitiveSerializer<SalaNova> {
     );
     return result.build();
   }
+}
+
+class SalaNovaUsoEnum extends EnumClass {
+
+  @BuiltValueEnumConst(wireName: r'diario')
+  static const SalaNovaUsoEnum diario = _$salaNovaUsoEnum_diario;
+  @BuiltValueEnumConst(wireName: r'eventual')
+  static const SalaNovaUsoEnum eventual = _$salaNovaUsoEnum_eventual;
+
+  static Serializer<SalaNovaUsoEnum> get serializer => _$salaNovaUsoEnumSerializer;
+
+  const SalaNovaUsoEnum._(String name): super(name);
+
+  static BuiltSet<SalaNovaUsoEnum> get values => _$salaNovaUsoEnumValues;
+  static SalaNovaUsoEnum valueOf(String name) => _$salaNovaUsoEnumValueOf(name);
 }
 

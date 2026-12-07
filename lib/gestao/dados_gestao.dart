@@ -240,3 +240,133 @@ class Etiqueta extends StatelessWidget {
     );
   }
 }
+
+/// Como a sala é usada. "diario": deve ser conferida todo dia (dia sem
+/// verificação fica vermelho no calendário). "eventual": de tempos em tempos.
+const rotulosUso = <String, String>{
+  'diario': 'Uso diário',
+  'eventual': 'Uso eventual',
+};
+
+const _ajudaUso = <String, String>{
+  'diario': 'Conferida todo dia. Dia sem verificação aparece em vermelho.',
+  'eventual': 'Conferida de tempos em tempos. Dia sem verificação não conta.',
+};
+
+/// Dados de uma sala nova. [codigo] só vem quando foi pedido.
+typedef SalaPedida = ({String? codigo, String nome, String uso});
+
+/// Diálogo de sala nova: nome, tipo de uso e, se [comCodigo], o código.
+Future<SalaPedida?> pedirSala(
+  BuildContext context, {
+  required String titulo,
+  bool comCodigo = false,
+}) {
+  return showDialog<SalaPedida>(
+    context: context,
+    builder: (_) => _DialogoSala(titulo: titulo, comCodigo: comCodigo),
+  );
+}
+
+class _DialogoSala extends StatefulWidget {
+  const _DialogoSala({required this.titulo, required this.comCodigo});
+
+  final String titulo;
+  final bool comCodigo;
+
+  @override
+  State<_DialogoSala> createState() => _DialogoSalaState();
+}
+
+class _DialogoSalaState extends State<_DialogoSala> {
+  final _form = GlobalKey<FormState>();
+  final _codigo = TextEditingController();
+  final _nome = TextEditingController();
+  String _uso = 'diario';
+
+  @override
+  void dispose() {
+    _codigo.dispose();
+    _nome.dispose();
+    super.dispose();
+  }
+
+  void _salvar() {
+    if (!_form.currentState!.validate()) return;
+    Navigator.pop(context, (
+      codigo: widget.comCodigo ? _codigo.text.trim() : null,
+      nome: _nome.text.trim(),
+      uso: _uso,
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return AlertDialog(
+      title: Text(widget.titulo),
+      content: Form(
+        key: _form,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 4),
+              if (widget.comCodigo) ...[
+                TextFormField(
+                  controller: _codigo,
+                  decoration: const InputDecoration(
+                    labelText: 'Código',
+                    helperText: 'Como está na planilha do cliente. Ex.: S01',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) {
+                    final t = (v ?? '').trim();
+                    return t.isEmpty ? 'Preencha este campo' : validarCodigo(t);
+                  },
+                ),
+                const SizedBox(height: 16),
+              ],
+              TextFormField(
+                controller: _nome,
+                autofocus: !widget.comCodigo,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Nome da sala',
+                  helperText: 'Ex.: Sala de reunião 1',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (v) =>
+                    (v ?? '').trim().isEmpty ? 'Preencha este campo' : null,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Com que frequência é usada?',
+                style: tema.textTheme.labelLarge,
+              ),
+              const SizedBox(height: 8),
+              SegmentedButton<String>(
+                segments: [
+                  for (final e in rotulosUso.entries)
+                    ButtonSegment(value: e.key, label: Text(e.value)),
+                ],
+                selected: {_uso},
+                onSelectionChanged: (s) => setState(() => _uso = s.single),
+              ),
+              const SizedBox(height: 6),
+              Text(_ajudaUso[_uso]!, style: tema.textTheme.bodySmall),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(onPressed: _salvar, child: const Text('Criar')),
+      ],
+    );
+  }
+}

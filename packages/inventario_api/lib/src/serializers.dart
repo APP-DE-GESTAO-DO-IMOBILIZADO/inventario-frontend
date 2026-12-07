@@ -22,8 +22,11 @@ import 'package:inventario_api/src/model/analise_saida.dart';
 import 'package:inventario_api/src/model/andamento_empresa.dart';
 import 'package:inventario_api/src/model/assistente_importacao.dart';
 import 'package:inventario_api/src/model/assistente_importacao_sugestao_mapeamento_value.dart';
+import 'package:inventario_api/src/model/atividade_dia.dart';
+import 'package:inventario_api/src/model/atividade_sala.dart';
 import 'package:inventario_api/src/model/atividade_usuario.dart';
 import 'package:inventario_api/src/model/base_importada.dart';
+import 'package:inventario_api/src/model/bem_da_sala.dart';
 import 'package:inventario_api/src/model/bem_sugerido.dart';
 import 'package:inventario_api/src/model/cancelar_leitura.dart';
 import 'package:inventario_api/src/model/categoria_info.dart';
@@ -48,6 +51,7 @@ import 'package:inventario_api/src/model/inventario_novo.dart';
 import 'package:inventario_api/src/model/inventario_saida.dart';
 import 'package:inventario_api/src/model/item_incerto.dart';
 import 'package:inventario_api/src/model/justificativa_entrada.dart';
+import 'package:inventario_api/src/model/leitura_alteracao.dart';
 import 'package:inventario_api/src/model/leitura_entrada.dart';
 import 'package:inventario_api/src/model/leitura_saida.dart';
 import 'package:inventario_api/src/model/linha_conciliacao_sala.dart';
@@ -91,8 +95,11 @@ part 'serializers.g.dart';
   AndamentoEmpresa,
   AssistenteImportacao,
   AssistenteImportacaoSugestaoMapeamentoValue,
+  AtividadeDia,
+  AtividadeSala,
   AtividadeUsuario,
   BaseImportada,
+  BemDaSala,
   BemSugerido,
   CancelarLeitura,
   CategoriaInfo,
@@ -117,6 +124,7 @@ part 'serializers.g.dart';
   InventarioSaida,
   ItemIncerto,
   JustificativaEntrada,
+  LeituraAlteracao,
   LeituraEntrada,
   LeituraSaida,
   LinhaConciliacaoSala,
@@ -153,6 +161,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltMap, [FullType(String), FullType(String)]),
         () => MapBuilder<String, String>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(BemDaSala)]),
+        () => ListBuilder<BemDaSala>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(EmpresaSaida)]),

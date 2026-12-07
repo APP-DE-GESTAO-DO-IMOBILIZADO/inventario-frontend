@@ -6,6 +6,66 @@ part of 'sala_nova.dart';
 // BuiltValueGenerator
 // **************************************************************************
 
+const SalaNovaUsoEnum _$salaNovaUsoEnum_diario = const SalaNovaUsoEnum._(
+  'diario',
+);
+const SalaNovaUsoEnum _$salaNovaUsoEnum_eventual = const SalaNovaUsoEnum._(
+  'eventual',
+);
+
+SalaNovaUsoEnum _$salaNovaUsoEnumValueOf(String name) {
+  switch (name) {
+    case 'diario':
+      return _$salaNovaUsoEnum_diario;
+    case 'eventual':
+      return _$salaNovaUsoEnum_eventual;
+    default:
+      throw ArgumentError(name);
+  }
+}
+
+final BuiltSet<SalaNovaUsoEnum> _$salaNovaUsoEnumValues =
+    BuiltSet<SalaNovaUsoEnum>(const <SalaNovaUsoEnum>[
+      _$salaNovaUsoEnum_diario,
+      _$salaNovaUsoEnum_eventual,
+    ]);
+
+Serializer<SalaNovaUsoEnum> _$salaNovaUsoEnumSerializer =
+    _$SalaNovaUsoEnumSerializer();
+
+class _$SalaNovaUsoEnumSerializer
+    implements PrimitiveSerializer<SalaNovaUsoEnum> {
+  static const Map<String, Object> _toWire = const <String, Object>{
+    'diario': 'diario',
+    'eventual': 'eventual',
+  };
+  static const Map<Object, String> _fromWire = const <Object, String>{
+    'diario': 'diario',
+    'eventual': 'eventual',
+  };
+
+  @override
+  final Iterable<Type> types = const <Type>[SalaNovaUsoEnum];
+  @override
+  final String wireName = 'SalaNovaUsoEnum';
+
+  @override
+  Object serialize(
+    Serializers serializers,
+    SalaNovaUsoEnum object, {
+    FullType specifiedType = FullType.unspecified,
+  }) => _toWire[object.name] ?? object.name;
+
+  @override
+  SalaNovaUsoEnum deserialize(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+  }) => SalaNovaUsoEnum.valueOf(
+    _fromWire[serialized] ?? (serialized is String ? serialized : ''),
+  );
+}
+
 class _$SalaNova extends SalaNova {
   @override
   final String unidadeId;
@@ -13,6 +73,8 @@ class _$SalaNova extends SalaNova {
   final String codigo;
   @override
   final String nome;
+  @override
+  final SalaNovaUsoEnum? uso;
 
   factory _$SalaNova([void Function(SalaNovaBuilder)? updates]) =>
       (SalaNovaBuilder()..update(updates))._build();
@@ -21,6 +83,7 @@ class _$SalaNova extends SalaNova {
     required this.unidadeId,
     required this.codigo,
     required this.nome,
+    this.uso,
   }) : super._();
   @override
   SalaNova rebuild(void Function(SalaNovaBuilder) updates) =>
@@ -35,7 +98,8 @@ class _$SalaNova extends SalaNova {
     return other is SalaNova &&
         unidadeId == other.unidadeId &&
         codigo == other.codigo &&
-        nome == other.nome;
+        nome == other.nome &&
+        uso == other.uso;
   }
 
   @override
@@ -44,6 +108,7 @@ class _$SalaNova extends SalaNova {
     _$hash = $jc(_$hash, unidadeId.hashCode);
     _$hash = $jc(_$hash, codigo.hashCode);
     _$hash = $jc(_$hash, nome.hashCode);
+    _$hash = $jc(_$hash, uso.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -53,7 +118,8 @@ class _$SalaNova extends SalaNova {
     return (newBuiltValueToStringHelper(r'SalaNova')
           ..add('unidadeId', unidadeId)
           ..add('codigo', codigo)
-          ..add('nome', nome))
+          ..add('nome', nome)
+          ..add('uso', uso))
         .toString();
   }
 }
@@ -73,6 +139,10 @@ class SalaNovaBuilder implements Builder<SalaNova, SalaNovaBuilder> {
   String? get nome => _$this._nome;
   set nome(String? nome) => _$this._nome = nome;
 
+  SalaNovaUsoEnum? _uso;
+  SalaNovaUsoEnum? get uso => _$this._uso;
+  set uso(SalaNovaUsoEnum? uso) => _$this._uso = uso;
+
   SalaNovaBuilder() {
     SalaNova._defaults(this);
   }
@@ -83,6 +153,7 @@ class SalaNovaBuilder implements Builder<SalaNova, SalaNovaBuilder> {
       _unidadeId = $v.unidadeId;
       _codigo = $v.codigo;
       _nome = $v.nome;
+      _uso = $v.uso;
       _$v = null;
     }
     return this;
@@ -120,6 +191,7 @@ class SalaNovaBuilder implements Builder<SalaNova, SalaNovaBuilder> {
             r'SalaNova',
             'nome',
           ),
+          uso: uso,
         );
     replace(_$result);
     return _$result;

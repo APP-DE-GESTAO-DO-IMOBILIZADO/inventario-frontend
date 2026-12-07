@@ -31,6 +31,7 @@ class AuditoriaApi {
   /// * [acao] 
   /// * [usuarioId] 
   /// * [desde] 
+  /// * [ate] 
   /// * [limite] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -47,6 +48,7 @@ class AuditoriaApi {
     String? acao,
     String? usuarioId,
     DateTime? desde,
+    DateTime? ate,
     int? limite = 200,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -80,6 +82,7 @@ class AuditoriaApi {
       r'acao': encodeQueryParameter(_serializers, acao, const FullType(String)),
       r'usuario_id': encodeQueryParameter(_serializers, usuarioId, const FullType(String)),
       r'desde': encodeQueryParameter(_serializers, desde, const FullType(DateTime)),
+      r'ate': encodeQueryParameter(_serializers, ate, const FullType(DateTime)),
       if (limite != null) r'limite': encodeQueryParameter(_serializers, limite, const FullType(int)),
     };
 
@@ -131,6 +134,7 @@ class AuditoriaApi {
   /// * [salaId] 
   /// * [acao] 
   /// * [desde] 
+  /// * [ate] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -145,6 +149,7 @@ class AuditoriaApi {
     String? salaId,
     String? acao,
     DateTime? desde,
+    DateTime? ate,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -176,6 +181,7 @@ class AuditoriaApi {
       r'sala_id': encodeQueryParameter(_serializers, salaId, const FullType(String)),
       r'acao': encodeQueryParameter(_serializers, acao, const FullType(String)),
       r'desde': encodeQueryParameter(_serializers, desde, const FullType(DateTime)),
+      r'ate': encodeQueryParameter(_serializers, ate, const FullType(DateTime)),
     };
 
     final _response = await _dio.request<Object>(

@@ -9,6 +9,7 @@ import 'package:inventario_api/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **nome** | **String** |  | [optional] 
+**uso** | **String** |  | [optional] 
 **ativo** | **bool** |  | [optional] 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

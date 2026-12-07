@@ -14,7 +14,7 @@ Method | HTTP request | Description
 
 
 # **consultarV1AuditoriaGet**
-> BuiltList<RegistroAuditoriaSaida> consultarV1AuditoriaGet(empresaId, salaId, acao, usuarioId, desde, limite)
+> BuiltList<RegistroAuditoriaSaida> consultarV1AuditoriaGet(empresaId, salaId, acao, usuarioId, desde, ate, limite)
 
 Consultar
 
@@ -28,10 +28,11 @@ final String salaId = salaId_example; // String |
 final String acao = acao_example; // String | 
 final String usuarioId = usuarioId_example; // String | 
 final DateTime desde = 2013-10-20T19:20:30+01:00; // DateTime | 
+final DateTime ate = 2013-10-20T19:20:30+01:00; // DateTime | 
 final int limite = 56; // int | 
 
 try {
-    final response = api.consultarV1AuditoriaGet(empresaId, salaId, acao, usuarioId, desde, limite);
+    final response = api.consultarV1AuditoriaGet(empresaId, salaId, acao, usuarioId, desde, ate, limite);
     print(response);
 } catch on DioException (e) {
     print('Exception when calling AuditoriaApi->consultarV1AuditoriaGet: $e\n');
@@ -47,6 +48,7 @@ Name | Type | Description  | Notes
  **acao** | **String**|  | [optional] 
  **usuarioId** | **String**|  | [optional] 
  **desde** | **DateTime**|  | [optional] 
+ **ate** | **DateTime**|  | [optional] 
  **limite** | **int**|  | [optional] [default to 200]
 
 ### Return type
@@ -65,7 +67,7 @@ Name | Type | Description  | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **quemMaisMudouV1AuditoriaUsuariosGet**
-> BuiltList<AtividadeUsuario> quemMaisMudouV1AuditoriaUsuariosGet(empresaId, salaId, acao, desde)
+> BuiltList<AtividadeUsuario> quemMaisMudouV1AuditoriaUsuariosGet(empresaId, salaId, acao, desde, ate)
 
 Quem Mais Mudou
 
@@ -80,9 +82,10 @@ final String empresaId = empresaId_example; // String |
 final String salaId = salaId_example; // String | 
 final String acao = acao_example; // String | 
 final DateTime desde = 2013-10-20T19:20:30+01:00; // DateTime | 
+final DateTime ate = 2013-10-20T19:20:30+01:00; // DateTime | 
 
 try {
-    final response = api.quemMaisMudouV1AuditoriaUsuariosGet(empresaId, salaId, acao, desde);
+    final response = api.quemMaisMudouV1AuditoriaUsuariosGet(empresaId, salaId, acao, desde, ate);
     print(response);
 } catch on DioException (e) {
     print('Exception when calling AuditoriaApi->quemMaisMudouV1AuditoriaUsuariosGet: $e\n');
@@ -97,6 +100,7 @@ Name | Type | Description  | Notes
  **salaId** | **String**|  | [optional] 
  **acao** | **String**|  | [optional] 
  **desde** | **DateTime**|  | [optional] 
+ **ate** | **DateTime**|  | [optional] 
 
 ### Return type
 

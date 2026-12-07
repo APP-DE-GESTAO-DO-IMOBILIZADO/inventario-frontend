@@ -53,6 +53,15 @@ class MenuApp extends ConsumerWidget {
                 context.go('/');
               },
             ),
+            ListTile(
+              leading: const Icon(Icons.chair_outlined),
+              title: const Text('Bens'),
+              subtitle: const Text('Os bens de cada sala'),
+              onTap: () {
+                Navigator.pop(context);
+                context.push('/bens');
+              },
+            ),
             if (fazGestao(usuario?.perfil))
               ListTile(
                 leading: const Icon(Icons.group_outlined),
