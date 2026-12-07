@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/erros.dart';
+import '../app/tema.dart';
 import 'sessao.dart';
 
 /// Troca de senha. É obrigatória no primeiro acesso (senha provisória).
@@ -54,10 +55,19 @@ class _TelaTrocarSenhaState extends ConsumerState<TelaTrocarSenha> {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final obrigatoria = ref.watch(sessaoProvider).trocarSenha;
+    final sessao = ref.watch(sessaoProvider);
+    final obrigatoria = sessao.trocarSenha;
+    final vence = sessao.usuario?.senhaProvisoriaVenceEm?.toLocal();
+    String dois(int n) => n.toString().padLeft(2, '0');
+    final nova = _nova.text;
+    final regras = [
+      (nova.length >= 10, '10 letras ou mais'),
+      (nova.isNotEmpty && nova == _repetida.text, 'igual nas duas'),
+    ];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Trocar senha'),
+        automaticallyImplyLeading: !obrigatoria,
+        title: Text(obrigatoria ? 'Criar sua senha' : 'Trocar senha'),
         actions: [
           if (obrigatoria)
             TextButton(
@@ -74,21 +84,25 @@ class _TelaTrocarSenhaState extends ConsumerState<TelaTrocarSenha> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (obrigatoria)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Text(
-                      'Sua senha é provisória. Crie uma senha nova para '
-                      'continuar.',
-                      style: tema.textTheme.bodyLarge,
-                    ),
+                if (obrigatoria) ...[
+                  Faixa(
+                    texto:
+                        'Primeiro acesso: crie a sua senha.'
+                        '${vence == null ? '' : ' A senha provisória vale até ${dois(vence.day)}/${dois(vence.month)}.'}',
+                    icone: Icons.key_outlined,
+                    cor: corMarca,
+                    fundo: const Color(0xFFE8F0F8),
                   ),
+                  const SizedBox(height: 20),
+                ],
                 TextFormField(
                   controller: _atual,
                   obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Senha atual',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: obrigatoria
+                        ? 'Senha provisória (a que você recebeu)'
+                        : 'Senha atual',
+                    prefixIcon: const Icon(Icons.lock_outline),
                   ),
                   validator: (v) =>
                       (v == null || v.isEmpty) ? 'Informe a senha atual' : null,
@@ -97,10 +111,10 @@ class _TelaTrocarSenhaState extends ConsumerState<TelaTrocarSenha> {
                 TextFormField(
                   controller: _nova,
                   obscureText: true,
+                  onChanged: (_) => setState(() {}),
                   decoration: const InputDecoration(
                     labelText: 'Senha nova',
-                    helperText: 'No mínimo 10 caracteres',
-                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.key_outlined),
                   ),
                   validator: (v) => (v == null || v.length < 10)
                       ? 'A senha precisa de 10 caracteres ou mais'
@@ -110,12 +124,32 @@ class _TelaTrocarSenhaState extends ConsumerState<TelaTrocarSenha> {
                 TextFormField(
                   controller: _repetida,
                   obscureText: true,
+                  onChanged: (_) => setState(() {}),
                   decoration: const InputDecoration(
                     labelText: 'Repita a senha nova',
-                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.key_outlined),
                   ),
                   validator: (v) =>
                       v != _nova.text ? 'As senhas não são iguais' : null,
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 14,
+                  children: [
+                    for (final (ok, texto) in regras)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            ok ? Icons.check_circle : Icons.circle_outlined,
+                            size: 18,
+                            color: ok ? corVerificada : const Color(0xFF9AA5B1),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(texto),
+                        ],
+                      ),
+                  ],
                 ),
                 if (_erro != null) ...[
                   const SizedBox(height: 16),
@@ -123,15 +157,23 @@ class _TelaTrocarSenhaState extends ConsumerState<TelaTrocarSenha> {
                 ],
                 const SizedBox(height: 24),
                 FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(54),
+                  ),
                   onPressed: _enviando ? null : _trocar,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text(_enviando ? 'Trocando...' : 'Trocar senha'),
+                  child: Text(
+                    _enviando
+                        ? 'Salvando...'
+                        : obrigatoria
+                        ? 'Salvar senha'
+                        : 'Trocar senha',
                   ),
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Depois da troca, o app pede o login de novo.',
+                  'Depois de trocar, entre de novo com a senha nova. Os outros '
+                  'aparelhos saem da conta.',
+                  textAlign: TextAlign.center,
                   style: tema.textTheme.bodySmall,
                 ),
               ],

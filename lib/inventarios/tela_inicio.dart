@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:inventario_api/inventario_api.dart';
 
 import '../api/cliente_api.dart';
-import '../app/menu.dart';
+import '../app/tema.dart';
 import '../auth/sessao.dart';
 import '../comum/widgets.dart';
 import '../gestao/dados_gestao.dart';
@@ -188,15 +188,10 @@ class TelaInicio extends ConsumerWidget {
         ? empresas.value!.single
         : null;
     if (unica != null) {
-      return TelaSalasDaEmpresa(
-        empresaId: unica.id,
-        nomeEmpresa: unica.nome,
-        comMenu: true,
-      );
+      return TelaSalasDaEmpresa(empresaId: unica.id, nomeEmpresa: unica.nome);
     }
     return Scaffold(
       appBar: AppBar(title: const Text('Empresas')),
-      drawer: const MenuApp(),
       floatingActionButton: admin
           ? FloatingActionButton.extended(
               icon: const Icon(Icons.add_business_outlined),
@@ -220,44 +215,11 @@ class TelaInicio extends ConsumerWidget {
                     : 'Nenhuma empresa vinculada ao seu usuário.',
               );
             }
-            return ListView.separated(
-              itemCount: lista.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (context, i) {
-                final e = lista[i];
-                return ListTile(
-                  leading: const Icon(Icons.business),
-                  title: Text(e.nome),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (!e.ativo)
-                        const Text('Desativada')
-                      else if ((e.descricao ?? '').isNotEmpty)
-                        Text(e.descricao!),
-                      if (andamento[e.id] != null)
-                        _BarraEmpresa(andamento[e.id]!),
-                    ],
-                  ),
-                  trailing: admin
-                      ? IconButton(
-                          tooltip: 'Editar empresa',
-                          icon: const Icon(Icons.edit_outlined),
-                          onPressed: () => _editarEmpresa(context, ref, e),
-                        )
-                      : const Icon(Icons.chevron_right),
-                  onTap: () async {
-                    await context.push(
-                      Uri(
-                        path: '/empresas/${e.id}/salas',
-                        queryParameters: {'nome': e.nome},
-                      ).toString(),
-                    );
-                    // Na volta, a barra mostra o que foi fechado lá dentro.
-                    ref.invalidate(andamentoProvider);
-                  },
-                );
-              },
+            return _ListaEmpresas(
+              lista: lista,
+              andamento: andamento,
+              admin: admin,
+              aoEditar: (e) => _editarEmpresa(context, ref, e),
             );
           },
         ),
@@ -266,11 +228,188 @@ class TelaInicio extends ConsumerWidget {
   }
 }
 
+/// Lista de empresas com busca e os números do conjunto no alto.
+class _ListaEmpresas extends ConsumerStatefulWidget {
+  const _ListaEmpresas({
+    required this.lista,
+    required this.andamento,
+    required this.admin,
+    required this.aoEditar,
+  });
+
+  final List<EmpresaSaida> lista;
+  final Map<String, AndamentoEmpresa> andamento;
+  final bool admin;
+  final void Function(EmpresaSaida) aoEditar;
+
+  @override
+  ConsumerState<_ListaEmpresas> createState() => _ListaEmpresasState();
+}
+
+class _ListaEmpresasState extends ConsumerState<_ListaEmpresas> {
+  String _busca = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final ativas = widget.lista.where((e) => e.ativo);
+    var salas = 0, fechadas = 0;
+    for (final e in ativas) {
+      salas += widget.andamento[e.id]?.salas ?? 0;
+      fechadas += widget.andamento[e.id]?.fechadas ?? 0;
+    }
+    final pct = salas == 0 ? 0 : (fechadas * 100 / salas).round();
+    final visiveis = widget.lista
+        .where((e) => e.nome.toLowerCase().contains(_busca.toLowerCase()))
+        .toList();
+    return ListView(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, widget.admin ? 96 : 24),
+      children: [
+        TextField(
+          onChanged: (t) => setState(() => _busca = t.trim()),
+          decoration: InputDecoration(
+            hintText: 'Buscar empresa',
+            prefixIcon: const Icon(Icons.search),
+            filled: true,
+            fillColor: const Color(0xFFE8EDF2),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(28),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: EdgeInsets.zero,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            _Numero('${ativas.length}', 'empresas', corMarca),
+            const SizedBox(width: 8),
+            _Numero('$pct%', 'salas verificadas', corVerificada),
+            const SizedBox(width: 8),
+            _Numero('${salas - fechadas}', 'salas faltam', corAndamento),
+          ],
+        ),
+        const SizedBox(height: 6),
+        for (final e in visiveis)
+          Card(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () async {
+                await context.push(
+                  Uri(
+                    path: '/empresas/${e.id}/salas',
+                    queryParameters: {'nome': e.nome},
+                  ).toString(),
+                );
+                // Na volta, a barra mostra o que foi fechado lá dentro.
+                ref.invalidate(andamentoProvider);
+              },
+              child: Opacity(
+                opacity: e.ativo ? 1 : .55,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 6, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.apartment,
+                            color: e.ativo ? corMarca : Colors.grey,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  e.nome,
+                                  style: tema.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  !e.ativo
+                                      ? 'Desativada'
+                                      : (e.descricao ?? '').isNotEmpty
+                                      ? e.descricao!
+                                      : 'Empresa',
+                                  style: tema.textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          widget.admin
+                              ? IconButton(
+                                  tooltip: 'Editar empresa',
+                                  icon: const Icon(Icons.edit_outlined),
+                                  onPressed: () => widget.aoEditar(e),
+                                )
+                              : const Icon(Icons.chevron_right),
+                        ],
+                      ),
+                      if (widget.andamento[e.id] != null)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 10),
+                          child: _BarraEmpresa(
+                            widget.andamento[e.id]!,
+                            comIa: e.provedoresPermitidos?.isNotEmpty ?? false,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Numero extends StatelessWidget {
+  const _Numero(this.valor, this.rotulo, this.cor);
+
+  final String valor;
+  final String rotulo;
+  final Color cor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(
+            children: [
+              Text(
+                valor,
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: cor,
+                ),
+              ),
+              Text(
+                rotulo,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Quantas salas da empresa já foram fechadas, com o aviso de completo.
 class _BarraEmpresa extends StatelessWidget {
-  const _BarraEmpresa(this.andamento);
+  const _BarraEmpresa(this.andamento, {required this.comIa});
 
   final AndamentoEmpresa andamento;
+  final bool comIa;
 
   @override
   Widget build(BuildContext context) {
@@ -294,6 +433,8 @@ class _BarraEmpresa extends StatelessWidget {
           LinearProgressIndicator(
             value: a.fechadas / a.salas,
             minHeight: 6,
+            color: completo ? corVerificada : corMarca,
+            backgroundColor: const Color(0xFFE3E8EE),
             borderRadius: BorderRadius.circular(3),
           ),
           const SizedBox(height: 4),
@@ -313,9 +454,35 @@ class _BarraEmpresa extends StatelessWidget {
                     : '${a.fechadas} de ${a.salas} salas',
                 style: tema.textTheme.bodySmall,
               ),
+              const Spacer(),
+              _SeloIa(comIa),
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// "IA autorizada" ou "Só manual" (LGPD: fotos só vão à IA com autorização).
+class _SeloIa extends StatelessWidget {
+  const _SeloIa(this.comIa);
+
+  final bool comIa;
+
+  @override
+  Widget build(BuildContext context) {
+    final cor = comIa ? corVerificada : const Color(0xFF8A94A0);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: cor.withValues(alpha: .1),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: cor.withValues(alpha: .35)),
+      ),
+      child: Text(
+        comIa ? 'IA autorizada' : 'Só manual',
+        style: TextStyle(fontSize: 11, color: cor, fontWeight: FontWeight.w600),
       ),
     );
   }

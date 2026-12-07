@@ -7,11 +7,12 @@ import 'package:uuid/uuid.dart';
 import '../api/cliente_api.dart';
 import '../api/conversoes.dart';
 import '../api/erros.dart';
-import '../auth/sessao.dart';
+import '../app/tema.dart';
 import '../comum/widgets.dart';
 import '../gestao/dados_gestao.dart';
 import '../inventarios/dados.dart';
 import 'foto_do_bem.dart';
+import 'pecas_sala.dart';
 
 /// Estado de conservação do bem, como aparece na tela.
 const rotulosEstado = <String, String>{
@@ -21,22 +22,25 @@ const rotulosEstado = <String, String>{
   'inservivel': 'Inservível',
 };
 
-/// Abre o formulário de um bem novo na sala, já com a categoria se ela vier.
-/// Devolve verdadeiro quando o bem foi gravado.
+/// Abre a folha de um bem novo na sala, já com a categoria se ela vier.
+/// Devolve verdadeiro quando pelo menos um bem foi gravado ("Salvar e mais
+/// um" grava vários sem fechar a folha).
 Future<bool> adicionarBem(
   BuildContext context,
   ChaveSala chave, {
   String? categoria,
 }) async {
-  final adicionou = await showDialog<bool>(
-    context: context,
-    builder: (_) => _FormBem(
+  var gravou = false;
+  await _abrirFolha(
+    context,
+    _FormBem(
       inventarioId: chave.inventarioId,
       salaId: chave.salaId,
       categoriaInicial: categoria,
+      aoGravar: () => gravou = true,
     ),
   );
-  return adicionou == true;
+  return gravou;
 }
 
 /// Um bem já registrado, para corrigir.
@@ -50,31 +54,68 @@ typedef BemExistente = ({
   String? descricao,
 });
 
-/// Corrige um bem (admin e gestor): categoria, plaqueta, estado e descrição.
-/// Devolve verdadeiro quando salvou.
+/// Corrige um bem (admin e gestor): categoria, plaqueta, estado, descrição e
+/// foto. Devolve verdadeiro quando salvou.
 Future<bool> editarBem(
   BuildContext context, {
   required String inventarioId,
   required BemExistente bem,
 }) async {
-  final salvou = await showDialog<bool>(
-    context: context,
-    builder: (_) => _FormBem(
+  var gravou = false;
+  await _abrirFolha(
+    context,
+    _FormBem(
       inventarioId: inventarioId,
       salaId: bem.salaId,
       existente: bem,
+      aoGravar: () => gravou = true,
     ),
   );
-  return salvou == true;
+  return gravou;
 }
 
-/// Os bens registrados um a um na sala: lista, "Adicionar bem" e remoção.
-/// Cada bem é uma leitura no backend (com ou sem plaqueta).
-class CartaoBens extends ConsumerWidget {
-  const CartaoBens({super.key, required this.chave, required this.estado});
+Future<void> _abrirFolha(BuildContext context, Widget conteudo) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (_) => conteudo,
+  );
+}
+
+/// Nome do bem na lista: a descrição, ou a categoria quando não há.
+String tituloDoBem(LeituraSaida bem) => (bem.descricao ?? '').isNotEmpty
+    ? bem.descricao!
+    : rotuloCategoria(bem.categoria);
+
+/// "Monitor · Plaqueta 004512 · Bom".
+String detalheDoBem(LeituraSaida bem) => [
+  rotuloCategoria(bem.categoria),
+  bem.codigo == null ? 'Sem plaqueta' : 'Plaqueta ${bem.codigo}',
+  if (bem.estado != null) rotulosEstado[bem.estado] ?? bem.estado!,
+].join(' · ');
+
+/// Os bens registrados um a um na sala (cada bem é uma leitura no backend,
+/// com ou sem plaqueta). Quem pode adicionar vê "+ Adicionar"; só admin e
+/// gestor corrigem (tocando no bem) e removem (lixeira).
+class BensRegistrados extends ConsumerWidget {
+  const BensRegistrados({
+    super.key,
+    required this.chave,
+    required this.estado,
+    required this.podeAdicionar,
+    required this.editaBens,
+  });
 
   final ChaveSala chave;
   final EstadoSala estado;
+  final bool podeAdicionar;
+  final bool editaBens;
 
   Future<void> _adicionar(BuildContext context, WidgetRef ref) async {
     if (await adicionarBem(context, chave)) {
@@ -82,25 +123,37 @@ class CartaoBens extends ConsumerWidget {
     }
   }
 
+  Future<void> _editar(
+    BuildContext context,
+    WidgetRef ref,
+    LeituraSaida bem,
+  ) async {
+    final ok = await editarBem(
+      context,
+      inventarioId: chave.inventarioId,
+      bem: (
+        id: bem.id,
+        salaId: chave.salaId,
+        fotoId: bem.fotoId,
+        categoria: bem.categoria,
+        codigo: bem.codigo,
+        estado: bem.estado,
+        descricao: bem.descricao,
+      ),
+    );
+    if (ok) ref.invalidate(estadoSalaProvider(chave));
+  }
+
   Future<void> _remover(
     BuildContext context,
     WidgetRef ref,
     LeituraSaida bem,
   ) async {
-    final dados = await pedirCampos(
-      context,
-      titulo: 'Remover ${_titulo(bem)}',
-      confirmar: 'Remover',
-      campos: [
-        CampoTexto(
-          'motivo',
-          'Motivo',
-          ajuda: 'Fica guardado no registro. Ex.: lançado por engano',
-          validar: (t) => t.length < 3 ? 'Escreva o motivo' : null,
-        ),
-      ],
+    final motivo = await showDialog<String>(
+      context: context,
+      builder: (_) => _DialogoRemover(nome: tituloDoBem(bem)),
     );
-    if (dados == null || !context.mounted) return;
+    if (motivo == null || !context.mounted) return;
     await tentar(
       context,
       () => ref
@@ -109,98 +162,207 @@ class CartaoBens extends ConsumerWidget {
           .cancelarLeituraV1InventariosInventarioIdLeiturasLeituraIdCancelarPost(
             inventarioId: chave.inventarioId,
             leituraId: bem.id,
-            cancelarLeitura: CancelarLeitura(
-              (b) => b..motivo = dados['motivo'],
-            ),
+            cancelarLeitura: CancelarLeitura((b) => b..motivo = motivo),
           ),
       sucesso: 'Bem removido.',
     );
     ref.invalidate(estadoSalaProvider(chave));
   }
 
-  static String _titulo(LeituraSaida bem) => (bem.descricao ?? '').isNotEmpty
-      ? bem.descricao!
-      : rotuloCategoria(bem.categoria);
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tema = Theme.of(context);
-    final edita =
-        !estado.fechada && fazGestao(ref.watch(sessaoProvider).usuario?.perfil);
     final bens = estado.leituras.toList()
       ..sort((a, b) => b.registradoEm.compareTo(a.registradoEm));
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+    if (bens.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(8, 28, 8, 8),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Bens da sala', style: tema.textTheme.titleMedium),
+            const IconeRedondo(icone: Icons.videocam_outlined),
+            const SizedBox(height: 12),
             Text(
-              bens.isEmpty
-                  ? 'Nenhum bem registrado ainda.'
-                  : '${bens.length} bem(ns) registrado(s)',
-              style: tema.textTheme.bodySmall,
+              estado.fechada
+                  ? 'Nenhum bem registrado'
+                  : 'Sala ainda não verificada',
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
             ),
-            for (final bem in bens)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: bem.fotoId != null
-                    ? MiniaturaFoto(bem.fotoId!)
-                    : Icon(
-                        bem.codigo == null
-                            ? Icons.label_off_outlined
-                            : Icons.qr_code_2,
-                      ),
-                title: Text(_titulo(bem)),
-                onTap: !edita
-                    ? null
-                    : () async {
-                        final ok = await editarBem(
-                          context,
-                          inventarioId: chave.inventarioId,
-                          bem: (
-                            id: bem.id,
-                            salaId: chave.salaId,
-                            fotoId: bem.fotoId,
-                            categoria: bem.categoria,
-                            codigo: bem.codigo,
-                            estado: bem.estado,
-                            descricao: bem.descricao,
-                          ),
-                        );
-                        if (ok) ref.invalidate(estadoSalaProvider(chave));
-                      },
-                subtitle: Text(
-                  [
-                    rotuloCategoria(bem.categoria),
-                    bem.codigo == null
-                        ? 'Sem plaqueta'
-                        : 'Plaqueta ${bem.codigo}',
-                    if (bem.estado != null)
-                      rotulosEstado[bem.estado] ?? bem.estado!,
-                  ].join(' · '),
-                ),
-                trailing: estado.fechada
-                    ? null
-                    : IconButton(
-                        tooltip: 'Remover',
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () => _remover(context, ref, bem),
-                      ),
+            const SizedBox(height: 4),
+            Text(
+              estado.fechada
+                  ? 'A sala foi fechada sem bens.'
+                  : 'Filme a sala girando devagar. A IA sugere os bens e você '
+                        'confere.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            if (podeAdicionar) ...[
+              const SizedBox(height: 20),
+              OutlinedButton.icon(
+                onPressed: () => _adicionar(context, ref),
+                icon: const Icon(Icons.add),
+                label: const Text('Adicionar bem sem filmar'),
               ),
-            if (!estado.fechada)
-              Padding(
-                padding: const EdgeInsets.only(top: 8, bottom: 8),
-                child: FilledButton.icon(
+            ],
+          ],
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TituloSecao(
+          bens.length == 1
+              ? '1 bem registrado'
+              : '${bens.length} bens registrados',
+          direita: podeAdicionar
+              ? TextButton.icon(
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
                   onPressed: () => _adicionar(context, ref),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Adicionar bem'),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Adicionar'),
+                )
+              : null,
+        ),
+        Card(
+          child: Column(
+            children: [
+              for (final (i, bem) in bens.indexed) ...[
+                if (i > 0) const Divider(height: 1, indent: 72),
+                ListTile(
+                  leading: bem.fotoId != null
+                      ? MiniaturaFoto(bem.fotoId!)
+                      : IconeBem(semPlaqueta: bem.codigo == null),
+                  title: Text(
+                    tituloDoBem(bem),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(detalheDoBem(bem)),
+                  onTap: editaBens ? () => _editar(context, ref, bem) : null,
+                  trailing: editaBens
+                      ? IconButton(
+                          tooltip: 'Remover',
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => _remover(context, ref, bem),
+                        )
+                      : null,
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (editaBens)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+            child: Text(
+              'Toque num bem para corrigir.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Pergunta o motivo da remoção, com motivos prontos. Devolve o texto.
+class _DialogoRemover extends StatefulWidget {
+  const _DialogoRemover({required this.nome});
+
+  final String nome;
+
+  @override
+  State<_DialogoRemover> createState() => _DialogoRemoverState();
+}
+
+class _DialogoRemoverState extends State<_DialogoRemover> {
+  static const _motivos = [
+    'Lançado por engano',
+    'Duplicado',
+    'Bem de outra sala',
+    'Outro',
+  ];
+
+  String _motivo = _motivos.first;
+  final _outro = TextEditingController();
+  String? _erro;
+
+  @override
+  void dispose() {
+    _outro.dispose();
+    super.dispose();
+  }
+
+  void _remover() {
+    if (_motivo != 'Outro') {
+      Navigator.pop(context, _motivo);
+      return;
+    }
+    final texto = _outro.text.trim();
+    if (texto.length < 3) {
+      setState(() => _erro = 'Escreva o motivo');
+      return;
+    }
+    Navigator.pop(context, texto);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Remover "${widget.nome}"?'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'O bem sai da sala. O motivo fica guardado no registro.',
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final m in _motivos)
+                  ChoiceChip(
+                    label: Text(m),
+                    selected: _motivo == m,
+                    onSelected: (_) => setState(() {
+                      _motivo = m;
+                      _erro = null;
+                    }),
+                  ),
+              ],
+            ),
+            if (_motivo == 'Outro') ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _outro,
+                autofocus: true,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: 'Motivo',
+                  errorText: _erro,
                 ),
               ),
+            ],
           ],
         ),
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: corAtencao,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: _remover,
+          child: const Text('Remover'),
+        ),
+      ],
     );
   }
 }
@@ -208,12 +370,16 @@ class CartaoBens extends ConsumerWidget {
 class _FormBem extends ConsumerStatefulWidget {
   const _FormBem({
     required this.inventarioId,
+    required this.aoGravar,
     this.salaId,
     this.categoriaInicial,
     this.existente,
   });
 
   final String inventarioId;
+
+  /// Chamado a cada bem gravado (a folha pode gravar vários).
+  final VoidCallback aoGravar;
 
   /// Sala do bem (onde a foto é guardada).
   final String? salaId;
@@ -240,7 +406,13 @@ class _FormBemState extends ConsumerState<_FormBem> {
   late String? _fotoId = widget.existente?.fotoId;
   bool _enviandoFoto = false;
   bool _salvando = false;
+  bool _faltaCategoria = false;
   String? _erro;
+
+  /// Recado depois de "Salvar e mais um".
+  String? _feito;
+
+  bool get _editando => widget.existente != null;
 
   @override
   void dispose() {
@@ -298,74 +470,97 @@ class _FormBemState extends ConsumerState<_FormBem> {
           leituraId: bem.id,
           leituraAlteracao: alteracao,
         );
+    widget.aoGravar();
     if (!mounted) return;
     avisar(context, 'Bem atualizado.');
-    Navigator.pop(context, true);
+    Navigator.pop(context);
   }
 
-  Future<void> _salvar() async {
-    if (!_form.currentState!.validate()) return;
+  /// Grava um bem novo. Devolve o recado de sucesso, ou null quando o
+  /// servidor recusou (o motivo fica em [_erro]).
+  Future<String?> _gravarNovo() async {
+    final plaqueta = _plaqueta.text.trim();
+    final descricao = _descricao.text.trim();
+    final r = await ref
+        .read(clienteApiProvider)
+        .getCampoApi()
+        .receberLeiturasV1InventariosInventarioIdLeiturasLotePost(
+          inventarioId: widget.inventarioId,
+          loteLeituras: LoteLeituras(
+            (b) => b.leituras.add(
+              LeituraEntrada((l) {
+                l
+                  ..id = const Uuid().v4()
+                  ..salaId = widget.salaId
+                  ..categoria = enumDoTexto<LeituraEntradaCategoriaEnum>(
+                    _categoria!,
+                  )
+                  ..registradoEm = DateTime.now().toUtc();
+                if (plaqueta.isNotEmpty) l.codigo = plaqueta;
+                if (descricao.isNotEmpty) l.descricao = descricao;
+                if (_fotoId != null) l.fotoId = _fotoId;
+                if (_estado != null) {
+                  l.estado = enumDoTexto<LeituraEntradaEstadoEnum>(_estado!);
+                }
+              }),
+            ),
+          ),
+        );
+    final resultado = r.data!.single;
+    switch (resultado.situacao) {
+      case ResultadoLeituraSituacaoEnum.aceita:
+      case ResultadoLeituraSituacaoEnum.jaRecebida:
+        widget.aoGravar();
+        return 'Bem adicionado.';
+      case ResultadoLeituraSituacaoEnum.conflito:
+        // Foi gravado, mas a mesma plaqueta está em outra sala.
+        widget.aoGravar();
+        return 'Bem adicionado. Atenção: ${resultado.mensagem ?? 'plaqueta '
+                'já lida em outra sala'}.';
+      case ResultadoLeituraSituacaoEnum.duplicada:
+        _erro = 'Esta plaqueta já está nesta sala.';
+      case ResultadoLeituraSituacaoEnum.salaFechada:
+        _erro = 'A sala já foi fechada.';
+      default:
+        _erro = resultado.mensagem ?? 'O servidor recusou o bem.';
+    }
+    return null;
+  }
+
+  Future<void> _salvar({bool maisUm = false}) async {
+    setState(() => _faltaCategoria = _categoria == null);
+    final valido = _form.currentState!.validate();
+    if (_categoria == null || !valido) return;
     setState(() {
       _salvando = true;
       _erro = null;
+      _feito = null;
     });
-    final plaqueta = _plaqueta.text.trim();
-    final descricao = _descricao.text.trim();
     try {
       final existente = widget.existente;
       if (existente != null) {
         await _salvarEdicao(existente);
         return;
       }
-      final r = await ref
-          .read(clienteApiProvider)
-          .getCampoApi()
-          .receberLeiturasV1InventariosInventarioIdLeiturasLotePost(
-            inventarioId: widget.inventarioId,
-            loteLeituras: LoteLeituras(
-              (b) => b.leituras.add(
-                LeituraEntrada((l) {
-                  l
-                    ..id = const Uuid().v4()
-                    ..salaId = widget.salaId
-                    ..categoria = enumDoTexto<LeituraEntradaCategoriaEnum>(
-                      _categoria!,
-                    )
-                    ..registradoEm = DateTime.now().toUtc();
-                  if (plaqueta.isNotEmpty) l.codigo = plaqueta;
-                  if (descricao.isNotEmpty) l.descricao = descricao;
-                  if (_fotoId != null) l.fotoId = _fotoId;
-                  if (_estado != null) {
-                    l.estado = enumDoTexto<LeituraEntradaEstadoEnum>(_estado!);
-                  }
-                }),
-              ),
-            ),
-          );
-      final resultado = r.data!.single;
+      final recado = await _gravarNovo();
       if (!mounted) return;
-      switch (resultado.situacao) {
-        case ResultadoLeituraSituacaoEnum.aceita:
-        case ResultadoLeituraSituacaoEnum.jaRecebida:
-          avisar(context, 'Bem adicionado.');
-          Navigator.pop(context, true);
-        case ResultadoLeituraSituacaoEnum.conflito:
-          // Foi gravado, mas a mesma plaqueta está em outra sala.
-          avisar(
-            context,
-            'Bem adicionado. Atenção: ${resultado.mensagem ?? 'plaqueta '
-                    'já lida em outra sala'}.',
-          );
-          Navigator.pop(context, true);
-        case ResultadoLeituraSituacaoEnum.duplicada:
-          setState(() => _erro = 'Esta plaqueta já está nesta sala.');
-        case ResultadoLeituraSituacaoEnum.salaFechada:
-          setState(() => _erro = 'A sala já foi fechada.');
-        default:
-          setState(
-            () => _erro = resultado.mensagem ?? 'O servidor recusou o bem.',
-          );
+      if (recado == null) {
+        setState(() {});
+        return;
       }
+      if (!maisUm) {
+        avisar(context, recado);
+        Navigator.pop(context);
+        return;
+      }
+      // Limpa para o próximo bem; a categoria fica (costuma se repetir).
+      setState(() {
+        _feito = '$recado Pode cadastrar o próximo.';
+        _descricao.clear();
+        _plaqueta.clear();
+        _fotoId = null;
+        _estado = null;
+      });
     } catch (e) {
       if (mounted) setState(() => _erro = mensagemErro(e));
     } finally {
@@ -373,35 +568,89 @@ class _FormBemState extends ConsumerState<_FormBem> {
     }
   }
 
+  Widget _botaoFoto() {
+    final semSala = widget.salaId == null;
+    final icone = _enviandoFoto
+        ? const SizedBox.square(
+            dimension: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : const Icon(Icons.photo_camera_outlined);
+    final texto = Text(
+      _enviandoFoto
+          ? 'Enviando foto...'
+          : (_fotoId == null ? 'Tirar foto' : 'Trocar foto'),
+    );
+    final aoTocar = _enviandoFoto || semSala ? null : _tirarFoto;
+    if (_editando) {
+      return TextButton.icon(onPressed: aoTocar, icon: icone, label: texto);
+    }
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
+      onPressed: aoTocar,
+      icon: icone,
+      label: texto,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context);
     final categorias = ref.watch(categoriasProvider).value ?? const [];
-    return AlertDialog(
-      title: Text(widget.existente == null ? 'Adicionar bem' : 'Editar bem'),
-      content: Form(
-        key: _form,
-        child: SingleChildScrollView(
+    final opcoesEstado = <(String?, String)>[
+      // Estado já informado pode mudar, mas não voltar a vazio.
+      if (widget.existente?.estado == null) (null, 'Não informar'),
+      for (final e in rotulosEstado.entries) (e.key, e.value),
+    ];
+    final ocupado = _salvando || _enviandoFoto;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Form(
+          key: _form,
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 4),
-              DropdownButtonFormField<String>(
-                initialValue: _categoria,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Categoria',
-                  border: OutlineInputBorder(),
+              Text(
+                _editando ? 'Editar bem' : 'Adicionar bem',
+                style: tema.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
-                items: [
+              ),
+              if (_editando) ...[
+                const SizedBox(height: 12),
+                _FotoGrande(fotoId: _fotoId),
+                Align(alignment: Alignment.centerLeft, child: _botaoFoto()),
+              ],
+              const TituloSecao('Categoria'),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
                   for (final c in categorias)
-                    DropdownMenuItem(
-                      value: c.nome,
-                      child: Text(rotuloCategoria(c.nome)),
+                    ChoiceChip(
+                      label: Text(rotuloCategoria(c.nome)),
+                      selected: _categoria == c.nome,
+                      onSelected: (_) => setState(() {
+                        _categoria = c.nome;
+                        _faltaCategoria = false;
+                      }),
                     ),
                 ],
-                onChanged: (v) => setState(() => _categoria = v),
-                validator: (v) => v == null ? 'Escolha a categoria' : null,
               ),
+              if (_faltaCategoria)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, left: 4),
+                  child: Text(
+                    'Escolha a categoria',
+                    style: TextStyle(
+                      color: tema.colorScheme.error,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _descricao,
@@ -409,98 +658,131 @@ class _FormBemState extends ConsumerState<_FormBem> {
                 decoration: const InputDecoration(
                   labelText: 'Descrição',
                   helperText: 'Ex.: cadeira giratória preta',
-                  border: OutlineInputBorder(),
                 ),
                 validator: (v) =>
                     _categoria == 'outros' && (v ?? '').trim().isEmpty
                     ? 'Em "Outros", descreva o bem'
                     : null,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _plaqueta,
                 decoration: InputDecoration(
                   labelText: 'Plaqueta (opcional)',
                   helperText: 'Vazio = bem sem plaqueta',
-                  border: const OutlineInputBorder(),
                   suffixIcon: IconButton(
                     tooltip: 'Ler com a câmera',
+                    color: corMarca,
                     icon: const Icon(Icons.qr_code_scanner),
                     onPressed: _lerPlaqueta,
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  if (_fotoId != null) ...[
-                    MiniaturaFoto(_fotoId!, tamanho: 56),
-                    const SizedBox(width: 12),
+              if (!_editando) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    if (_fotoId != null) ...[
+                      MiniaturaFoto(_fotoId!, tamanho: 56),
+                      const SizedBox(width: 12),
+                    ],
+                    _botaoFoto(),
                   ],
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _enviandoFoto || widget.salaId == null
-                          ? null
-                          : _tirarFoto,
-                      icon: _enviandoFoto
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.photo_camera_outlined),
-                      label: Text(
-                        _enviandoFoto
-                            ? 'Enviando foto...'
-                            : (_fotoId == null
-                                  ? 'Tirar foto do bem'
-                                  : 'Trocar foto'),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String?>(
-                initialValue: _estado,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Estado (opcional)',
-                  border: OutlineInputBorder(),
                 ),
-                items: [
-                  // Estado já informado pode mudar, mas não voltar a vazio.
-                  if (widget.existente?.estado == null)
-                    const DropdownMenuItem(child: Text('Não informar')),
-                  for (final e in rotulosEstado.entries)
-                    DropdownMenuItem(value: e.key, child: Text(e.value)),
+              ],
+              const TituloSecao('Estado'),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final (valor, rotulo) in opcoesEstado)
+                    ChoiceChip(
+                      label: Text(rotulo),
+                      selected: _estado == valor,
+                      onSelected: (_) => setState(() => _estado = valor),
+                    ),
                 ],
-                onChanged: (v) => setState(() => _estado = v),
               ),
               if (_erro != null) ...[
                 const SizedBox(height: 12),
-                Text(
-                  _erro!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                Text(_erro!, style: TextStyle(color: tema.colorScheme.error)),
+              ],
+              if (_feito != null) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Icon(Icons.check_circle, color: corVerificada),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _feito!,
+                        style: const TextStyle(color: corVerificada),
+                      ),
+                    ),
+                  ],
                 ),
               ],
+              const SizedBox(height: 20),
+              if (_editando)
+                FilledButton(
+                  onPressed: ocupado ? null : _salvar,
+                  child: Text(_salvando ? 'Salvando...' : 'Salvar'),
+                )
+              else
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: ocupado ? null : () => _salvar(maisUm: true),
+                        child: const Text('Salvar e mais um'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: ocupado ? null : _salvar,
+                        child: Text(_salvando ? 'Salvando...' : 'Adicionar'),
+                      ),
+                    ),
+                  ],
+                ),
             ],
           ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: _salvando ? null : () => Navigator.pop(context),
-          child: const Text('Cancelar'),
-        ),
-        FilledButton(
-          onPressed: _salvando || _enviandoFoto ? null : _salvar,
-          child: Text(
-            _salvando
-                ? 'Salvando...'
-                : (widget.existente == null ? 'Adicionar' : 'Salvar'),
-          ),
-        ),
-      ],
+    );
+  }
+}
+
+/// Foto do bem em tamanho grande, no alto da folha de edição.
+class _FotoGrande extends ConsumerWidget {
+  const _FotoGrande({required this.fotoId});
+
+  final String? fotoId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final id = fotoId;
+    const vazio = ColoredBox(
+      color: Color(0xFFE8EDF2),
+      child: Center(
+        child: Icon(Icons.photo_outlined, size: 40, color: Color(0xFF8A94A0)),
+      ),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        height: 160,
+        child: id == null
+            ? vazio
+            : ref
+                  .watch(fotoProvider(id))
+                  .when(
+                    data: (bytes) => Image.memory(bytes, fit: BoxFit.cover),
+                    loading: () => const ColoredBox(color: Color(0xFFE8EDF2)),
+                    error: (_, _) => vazio,
+                  ),
+      ),
     );
   }
 }
@@ -519,8 +801,23 @@ class _TelaLerPlaquetaState extends State<_TelaLerPlaqueta> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ler plaqueta')),
+      backgroundColor: Colors.black,
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        leading: IconButton(
+          tooltip: 'Fechar',
+          icon: const Icon(Icons.close),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          'Ler plaqueta',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+        ),
+      ),
       body: Stack(
+        fit: StackFit.expand,
         children: [
           MobileScanner(
             onDetect: (captura) {
@@ -534,16 +831,36 @@ class _TelaLerPlaquetaState extends State<_TelaLerPlaqueta> {
               Navigator.pop(context, codigo);
             },
           ),
-          const Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Card(
-                child: Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Text('Aponte a câmera para o código da plaqueta.'),
+          // Moldura branca com a linha vermelha de leitura.
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 270,
+                  height: 170,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.white, width: 3),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  alignment: Alignment.center,
+                  child: Container(
+                    height: 2,
+                    margin: const EdgeInsets.symmetric(horizontal: 14),
+                    color: const Color(0xFFFF5252),
+                  ),
                 ),
-              ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Aponte para a plaqueta',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    shadows: [Shadow(blurRadius: 4)],
+                  ),
+                ),
+              ],
             ),
           ),
         ],

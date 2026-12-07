@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/rotas.dart';
+import 'app/tema.dart';
 
 void main() {
   runApp(const ProviderScope(child: AppInventario()));
@@ -15,9 +16,7 @@ class AppInventario extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Inventário Patrimonial',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1F4E79)),
-      ),
+      theme: temaDoApp(),
       routerConfig: ref.watch(rotasProvider),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/erros.dart';
+import '../app/tema.dart';
 import '../config/ambiente.dart';
 import 'sessao.dart';
 
@@ -43,6 +44,67 @@ class _TelaLoginState extends ConsumerState<TelaLogin> {
     }
   }
 
+  /// "Esqueci a senha": quem gera a senha nova é o gestor. Quando o backend
+  /// tiver o aviso ao gestor (pedido 5), o botão daqui passa a enviar.
+  void _esqueci(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      builder: (context) {
+        final tema = Theme.of(context);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Esqueceu a senha?',
+                  style: tema.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Quem gera uma senha nova é o seu gestor (ou o '
+                  'administrador). Peça a ele: em Equipe, ele toca no seu '
+                  'nome e em "Gerar nova senha provisória".',
+                ),
+                const SizedBox(height: 12),
+                for (final (icone, texto) in [
+                  (Icons.timer_outlined, 'A senha provisória vale 15 dias.'),
+                  (Icons.key_outlined, 'No primeiro acesso você cria a sua.'),
+                  (
+                    Icons.lock_clock_outlined,
+                    'Muitas senhas erradas bloqueiam o acesso por alguns '
+                        'minutos.',
+                  ),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Icon(icone, size: 20, color: corMarca),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(texto)),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Entendi'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
@@ -57,18 +119,38 @@ class _TelaLoginState extends ConsumerState<TelaLogin> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(
-                      Icons.inventory_2_outlined,
-                      size: 56,
-                      color: tema.colorScheme.primary,
+                    Center(
+                      child: Container(
+                        width: 76,
+                        height: 76,
+                        decoration: BoxDecoration(
+                          color: corMarca,
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                        child: const Icon(
+                          Icons.inventory_2_outlined,
+                          size: 40,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     Text(
                       'Inventário Patrimonial',
                       textAlign: TextAlign.center,
-                      style: tema.textTheme.headlineSmall,
+                      style: tema.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Entre com o e-mail que o gestor cadastrou',
+                      textAlign: TextAlign.center,
+                      style: tema.textTheme.bodyMedium?.copyWith(
+                        color: const Color(0xFF66717D),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
                     TextFormField(
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
@@ -77,7 +159,7 @@ class _TelaLoginState extends ConsumerState<TelaLogin> {
                       textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(
                         labelText: 'E-mail',
-                        border: OutlineInputBorder(),
+                        prefixIcon: Icon(Icons.mail_outline),
                       ),
                       validator: (v) => (v == null || !v.contains('@'))
                           ? 'Informe o e-mail'
@@ -92,7 +174,7 @@ class _TelaLoginState extends ConsumerState<TelaLogin> {
                       onFieldSubmitted: (_) => _entrar(),
                       decoration: InputDecoration(
                         labelText: 'Senha',
-                        border: const OutlineInputBorder(),
+                        prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
                           tooltip: _mostrarSenha
                               ? 'Esconder senha'
@@ -118,35 +200,32 @@ class _TelaLoginState extends ConsumerState<TelaLogin> {
                     ],
                     const SizedBox(height: 24),
                     FilledButton(
-                      onPressed: _entrando ? null : _entrar,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Text(_entrando ? 'Entrando...' : 'Entrar'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(54),
                       ),
+                      onPressed: _entrando ? null : _entrar,
+                      child: Text(_entrando ? 'Entrando...' : 'Entrar'),
                     ),
                     const SizedBox(height: 8),
                     TextButton(
-                      onPressed: () => showDialog<void>(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          title: const Text('Esqueceu a senha?'),
-                          content: const Text(
-                            'Peça ao gestor ou ao administrador da sua '
-                            'empresa uma senha provisória. Ele gera na hora, '
-                            'em Usuários, e você escolhe uma senha nova no '
-                            'primeiro acesso.\n\nDepois de várias senhas '
-                            'erradas, o acesso fica bloqueado por alguns '
-                            'minutos.',
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: const Text('Entendi'),
-                            ),
-                          ],
-                        ),
-                      ),
+                      onPressed: () => _esqueci(context),
                       child: const Text('Esqueci a senha'),
+                    ),
+                    const SizedBox(height: 28),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.shield_outlined,
+                          size: 16,
+                          color: Color(0xFF66717D),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'A senha fica guardada só neste celular',
+                          style: tema.textTheme.bodySmall,
+                        ),
+                      ],
                     ),
                     if (!Ambiente.apiConfigurada) ...[
                       const SizedBox(height: 24),

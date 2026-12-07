@@ -6,13 +6,16 @@ import 'package:inventario_api/inventario_api.dart';
 import '../api/baixar.dart';
 import '../api/cliente_api.dart';
 import '../app/rotas.dart';
+import '../app/tema.dart';
 import '../auth/sessao.dart';
 import '../comum/widgets.dart';
 import '../gestao/dados_gestao.dart';
 import '../inventarios/dados.dart';
+import '../inventarios/tela_salas.dart' show textoBens;
 import 'bens_da_sala.dart';
 import 'calendario_sala.dart';
 import 'fechar_sala.dart';
+import 'pecas_sala.dart';
 
 /// Resultado completo de uma análise (a lista de análises não traz a contagem).
 final analiseProvider = FutureProvider.autoDispose
@@ -28,13 +31,14 @@ final analiseProvider = FutureProvider.autoDispose
       return r.data!;
     });
 
-/// A sala no inventário: os bens registrados, a conferência do último vídeo,
-/// o calendário de verificações e o fechamento.
+/// A sala no inventário: a situação no alto, as abas "Bens" e "Histórico" e
+/// um único botão principal embaixo, que muda conforme a situação.
 ///
 /// Ciclo da sala: a pessoa abre a sala, filma e, quando todos os bens
 /// registrados aparecem no vídeo, a sala fecha sozinha como verificada. No dia
 /// seguinte ela pode ser aberta de novo. Admin e gestor filmam quantas vezes
-/// quiserem e fecham à mão; os outros perfis filmam uma vez por abertura.
+/// quiserem e fecham à mão; inventariante filma uma vez por abertura; o
+/// fiscal só consulta.
 class TelaSala extends ConsumerWidget {
   const TelaSala({super.key, required this.chave});
 
@@ -43,31 +47,24 @@ class TelaSala extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final estado = ref.watch(estadoSalaProvider(chave));
+    final e = estado.value;
+    if (e != null) return _TelaSalaPronta(chave: chave, estado: e);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          estado.value == null
-              ? 'Sala'
-              : '${estado.value!.sala.codigo} · ${estado.value!.sala.nome}',
-        ),
-      ),
-      body: RefreshIndicator(
-        onRefresh: () {
-          ref.invalidate(analisesDaSalaProvider(chave));
-          return ref.refresh(estadoSalaProvider(chave).future);
-        },
-        child: ConteudoAssincrono(
-          valor: estado,
-          aoRepetir: () => ref.invalidate(estadoSalaProvider(chave)),
-          construir: (e) => _Corpo(chave: chave, estado: e),
-        ),
+      appBar: AppBar(title: const Text('Sala')),
+      body: ConteudoAssincrono(
+        valor: estado,
+        aoRepetir: () => ref.invalidate(estadoSalaProvider(chave)),
+        construir: (_) => const SizedBox.shrink(),
       ),
     );
   }
 }
 
-class _Corpo extends ConsumerWidget {
-  const _Corpo({required this.chave, required this.estado});
+/// Ação do menu ⋮ da sala.
+enum _Menu { relatorio, reabrir }
+
+class _TelaSalaPronta extends ConsumerWidget {
+  const _TelaSalaPronta({required this.chave, required this.estado});
 
   final ChaveSala chave;
   final EstadoSala estado;
@@ -82,15 +79,8 @@ class _Corpo extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref, {
     required AnaliseSaida? analise,
+    required List<PendenciaSaida> bloqueios,
   }) async {
-    final bloqueios = estado.pendencias
-        .where(
-          (p) =>
-              p.aberta &&
-              p.tipo != 'falta_registro' &&
-              p.tipo != 'contagem_abaixo',
-        )
-        .toList();
     if (bloqueios.isNotEmpty) {
       avisar(context, 'Resolva antes de fechar: ${bloqueios.first.mensagem}');
       return;
@@ -104,7 +94,7 @@ class _Corpo extends ConsumerWidget {
       texto:
           'A sala fecha com os ${estado.leituras.length} bem(ns) '
           'registrado(s)'
-          '${faltaram.isEmpty ? '' : ', mesmo com ${_listar(faltaram)} que não apareceram no último vídeo'}'
+          '${faltaram.isEmpty ? '' : ', mesmo com ${listarItens(faltaram)} que não apareceram no último vídeo'}'
           '. Depois de fechada, ela não aceita mais alterações.',
       acao: 'Fechar sala',
     );
@@ -169,15 +159,30 @@ class _Corpo extends ConsumerWidget {
     _atualizar(ref);
   }
 
+  void _baixarRelatorio(BuildContext context, WidgetRef ref) => baixarEAbrir(
+    context,
+    ref,
+    caminho:
+        '/v1/inventarios/${chave.inventarioId}/salas/'
+        '${chave.salaId}/relatorio',
+    nomeArquivo: 'relatorio-${estado.sala.codigo}.xlsx',
+  );
+
   Future<void> _ir(BuildContext context, WidgetRef ref, String resto) async {
     await context.push(caminhoSala(chave, resto));
     _atualizar(ref);
   }
 
+  Future<void> _filmar(BuildContext context, WidgetRef ref) async {
+    await irParaFilmar(context, ref, chave);
+    _atualizar(ref);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tema = Theme.of(context);
-    final gestao = fazGestao(ref.watch(sessaoProvider).usuario?.perfil);
+    final perfil = ref.watch(sessaoProvider).usuario?.perfil;
+    final gestao = fazGestao(perfil);
+    final fiscal = perfil == Perfil.fiscal;
 
     // Vídeos da sala neste inventário, do mais novo para o mais antigo.
     final analises = [
@@ -203,18 +208,26 @@ class _Corpo extends ConsumerWidget {
     final fechadaEm = estado.fechamento?.assinadoEm.toLocal();
     final hoje = DateUtils.dateOnly(DateTime.now());
     final podeAbrirHoje =
-        fechadaEm != null && DateUtils.dateOnly(fechadaEm).isBefore(hoje);
+        !fiscal &&
+        fechadaEm != null &&
+        DateUtils.dateOnly(fechadaEm).isBefore(hoje);
     // Vídeo desta abertura mostrou todos os bens registrados: a sala fecha
     // sozinha como verificada (o fiscal só olha, não fecha).
-    final perfil = ref.watch(sessaoProvider).usuario?.perfil;
     final fecharSozinha =
         !estado.fechada &&
         perfil != null &&
-        perfil != Perfil.fiscal &&
+        !fiscal &&
         analise != null &&
         (abertaDesde == null || !analise.solicitadoEm.isBefore(abertaDesde)) &&
         tudoConferido(estado, analise);
-    final podeFilmar = !estado.fechada && !analisando && (gestao || !jaFilmada);
+    final podeFilmar =
+        !fiscal && !estado.fechada && !analisando && (gestao || !jaFilmada);
+    final podeAdicionar = perfil != null && !fiscal && !estado.fechada;
+    final editaBens = gestao && !estado.fechada;
+    final podeFechar =
+        gestao &&
+        !estado.fechada &&
+        (estado.contagem != null || estado.leituras.isNotEmpty);
     final faltaram = analise == null
         ? const <String, int>{}
         : faltaramNoVideo(estado, analise);
@@ -226,141 +239,299 @@ class _Corpo extends ConsumerWidget {
               p.tipo != 'contagem_abaixo',
         )
         .toList();
+    final temConferencia =
+        !estado.fechada && analise != null && estado.leituras.isNotEmpty;
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (estado.fechada) const _SeloVerificada(),
-        for (final aviso in estado.avisos)
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.info_outline),
-              title: Text(aviso),
-            ),
-          ),
-        if (fecharSozinha)
-          _FecharSozinha(chave: chave, estado: estado, analise: analise),
-        CartaoBens(chave: chave, estado: estado),
-        for (final p in bloqueios)
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.warning_amber, color: tema.colorScheme.error),
-              title: Text(p.mensagem),
-            ),
-          ),
-        // Conferência do último vídeo com os bens registrados.
-        if (!estado.fechada && analise != null && estado.leituras.isNotEmpty)
-          Card(
-            child: ListTile(
-              leading: Icon(
-                faltaram.isEmpty ? Icons.check_circle : Icons.error_outline,
-                color: faltaram.isEmpty
-                    ? Colors.green.shade600
-                    : tema.colorScheme.error,
-              ),
-              title: Text(
-                faltaram.isEmpty
-                    ? 'Todos os bens apareceram no último vídeo'
-                    : 'Não apareceram no último vídeo: ${_listar(faltaram)}',
-              ),
-              subtitle: faltaram.isEmpty
-                  ? null
-                  : Text(
-                      gestao
-                          ? 'Filme de novo ou feche a sala mesmo assim.'
-                          : 'O gestor confere e fecha a sala.',
-                    ),
-            ),
-          ),
-        if (!estado.fechada) ...[
-          const SizedBox(height: 8),
-          if (ultima != null &&
-              (analisando ||
-                  ultima.situacao == AnaliseSaidaSituacaoEnum.concluida))
-            TextButton.icon(
-              onPressed: () => _ir(context, ref, 'sugestoes/${ultima.id}'),
-              icon: Icon(analisando ? Icons.hourglass_top : Icons.auto_awesome),
-              label: Text(
-                analisando
-                    ? 'A IA está analisando o vídeo: acompanhar'
-                    : 'Ver o resultado do último vídeo',
-              ),
-            ),
-          if (podeFilmar)
-            OutlinedButton.icon(
-              onPressed: () => _ir(context, ref, 'orientacoes'),
-              icon: const Icon(Icons.videocam),
-              label: Text(
-                analises.isEmpty ? 'Filmar a sala' : 'Filmar de novo',
-              ),
-            )
-          else if (!analisando && jaFilmada && !gestao)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                'Esta sala já foi filmada. Para filmar de novo, peça ao '
-                'gestor.',
-                textAlign: TextAlign.center,
-                style: tema.textTheme.bodySmall,
-              ),
-            ),
-        ],
-        if (!estado.fechada &&
-            gestao &&
-            (estado.contagem != null || estado.leituras.isNotEmpty)) ...[
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: () => _fechar(context, ref, analise: analise),
-            icon: const Icon(Icons.lock_outline),
-            label: const Text('Fechar sala'),
-          ),
-        ],
-        if (estado.fechada) ...[
-          const SizedBox(height: 16),
-          FilledButton.tonalIcon(
-            onPressed: () => baixarEAbrir(
-              context,
-              ref,
-              caminho:
-                  '/v1/inventarios/${chave.inventarioId}/salas/'
-                  '${chave.salaId}/relatorio',
-              nomeArquivo: 'relatorio-${estado.sala.codigo}.xlsx',
-            ),
-            icon: const Icon(Icons.description_outlined),
-            label: const Text('Baixar relatório da sala'),
-          ),
-        ],
-        if (estado.fechada && podeAbrirHoje) ...[
-          const SizedBox(height: 8),
-          FilledButton.icon(
-            onPressed: () => _abrirParaHoje(context, ref),
-            icon: const Icon(Icons.play_arrow),
-            label: const Text('Abrir sala para verificar hoje'),
-          ),
-        ] else if (estado.fechada && !gestao)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              'Verificada hoje. Amanhã ela pode ser aberta de novo.',
-              textAlign: TextAlign.center,
-              style: tema.textTheme.bodySmall,
-            ),
-          ),
-        if (estado.fechada && gestao) ...[
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: () => _reabrir(context, ref),
-            icon: const Icon(Icons.lock_open),
-            label: const Text('Reabrir para corrigir'),
-          ),
-        ],
-        const SizedBox(height: 16),
-        CalendarioSala(
-          chave: chave,
-          nomeSala: '${estado.sala.codigo} · ${estado.sala.nome}',
+    final situacao = estado.fechada
+        ? 'Verificada'
+        : (estado.leituras.isEmpty &&
+                  analises.isEmpty &&
+                  estado.contagem == null
+              ? 'Não iniciada'
+              : 'Em andamento');
+    final textoFilmar = analises.isEmpty ? 'Filmar a sala' : 'Filmar de novo';
+
+    // Cartões de situação, no alto.
+    final cartoes = <Widget>[
+      if (fiscal) ...[const Faixa.somenteConsulta(), const SizedBox(height: 6)],
+      if (estado.fechada)
+        CartaoSituacao(
+          tom: TomCartao.verde,
+          icone: Icons.verified,
+          titulo: 'Sala verificada',
+          texto: [
+            if (estado.fechamento != null)
+              textoDataHora(estado.fechamento!.assinadoEm),
+            textoBens(estado.leituras.length),
+          ].join(' · '),
         ),
-        const SizedBox(height: 16),
-      ],
+      if (fecharSozinha)
+        _FecharSozinha(chave: chave, estado: estado, analise: analise),
+      if (analisando && !estado.fechada)
+        CartaoSituacao(
+          tom: TomCartao.azul,
+          icone: Icons.auto_awesome,
+          carregando: true,
+          titulo: 'A IA está analisando o vídeo…',
+          texto: 'Leva uns segundos. O resultado aparece aqui.',
+          acoes: [
+            BotaoPequeno(
+              texto: 'Acompanhar',
+              icone: Icons.visibility_outlined,
+              aoTocar: () => _ir(context, ref, 'sugestoes/${ultima!.id}'),
+            ),
+          ],
+        )
+      else if (temConferencia && faltaram.isNotEmpty)
+        CartaoSituacao(
+          tom: TomCartao.vermelho,
+          icone: Icons.warning_amber_rounded,
+          titulo: 'Faltou no último vídeo: ${listarItens(faltaram)}',
+          texto:
+              'Vídeo de ${textoDataHora(analise.solicitadoEm)}'
+              '${fiscal ? '' : (gestao ? '. Filme de novo ou feche a sala mesmo assim.' : '. O gestor confere e fecha a sala.')}',
+          acoes: [
+            BotaoPequeno(
+              texto: 'Ver resultado',
+              icone: Icons.visibility_outlined,
+              aoTocar: () => _ir(context, ref, 'sugestoes/${pronta!.id}'),
+            ),
+            if (podeFilmar)
+              BotaoPequeno(
+                texto: 'Filmar de novo',
+                icone: Icons.videocam_outlined,
+                contorno: true,
+                aoTocar: () => _filmar(context, ref),
+              ),
+          ],
+        )
+      else if (temConferencia && !fecharSozinha)
+        CartaoSituacao(
+          tom: TomCartao.verde,
+          icone: Icons.check_circle,
+          titulo: 'Todos os bens apareceram no último vídeo',
+          texto: 'Vídeo de ${textoDataHora(analise.solicitadoEm)}',
+          acoes: [
+            BotaoPequeno(
+              texto: 'Ver resultado',
+              icone: Icons.visibility_outlined,
+              aoTocar: () => _ir(context, ref, 'sugestoes/${pronta!.id}'),
+            ),
+          ],
+        )
+      else if (!estado.fechada && pronta != null && !fecharSozinha)
+        CartaoSituacao(
+          tom: TomCartao.azul,
+          icone: Icons.auto_awesome,
+          titulo: 'A IA terminou de olhar o último vídeo',
+          texto: 'Veja o que ela encontrou e adicione os bens.',
+          acoes: [
+            BotaoPequeno(
+              texto: 'Ver resultado',
+              icone: Icons.visibility_outlined,
+              aoTocar: () => _ir(context, ref, 'sugestoes/${pronta.id}'),
+            ),
+          ],
+        ),
+      for (final p in bloqueios)
+        CartaoSituacao(
+          tom: TomCartao.amarelo,
+          icone: Icons.report_problem_outlined,
+          titulo: p.mensagem,
+        ),
+      for (final aviso in estado.avisos)
+        CartaoSituacao(
+          tom: TomCartao.azul,
+          icone: Icons.info_outline,
+          titulo: aviso,
+        ),
+    ];
+
+    // O botão principal do rodapé, conforme a situação.
+    final rodape = <Widget>[];
+    if (!fiscal) {
+      if (estado.fechada) {
+        if (podeAbrirHoje) {
+          rodape.add(
+            FilledButton.icon(
+              onPressed: () => _abrirParaHoje(context, ref),
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Abrir sala para verificar hoje'),
+            ),
+          );
+        } else {
+          rodape.add(
+            NotaRodape(
+              gestao
+                  ? 'Verificada hoje. Amanhã ela pode ser aberta de novo. '
+                        'Para corrigir: ⋮ → Reabrir.'
+                  : 'Verificada hoje. Amanhã ela pode ser aberta de novo.',
+              icone: Icons.verified_outlined,
+            ),
+          );
+        }
+      } else if (fecharSozinha) {
+        rodape.add(const NotaRodape('Fechando a sala como verificada...'));
+      } else if (analisando) {
+        rodape.add(
+          const NotaRodape(
+            'A IA está analisando o vídeo.',
+            icone: Icons.hourglass_top,
+          ),
+        );
+      } else if (podeFechar && analise != null) {
+        rodape.add(
+          FilledButton.icon(
+            onPressed: () =>
+                _fechar(context, ref, analise: analise, bloqueios: bloqueios),
+            icon: const Icon(Icons.lock_outline),
+            label: Text(
+              faltaram.isEmpty ? 'Fechar sala' : 'Fechar sala mesmo assim',
+            ),
+          ),
+        );
+        if (podeFilmar) {
+          rodape.add(
+            OutlinedButton.icon(
+              onPressed: () => _filmar(context, ref),
+              icon: const Icon(Icons.videocam_outlined),
+              label: const Text('Filmar de novo'),
+            ),
+          );
+        }
+      } else if (podeFilmar) {
+        rodape.add(
+          FilledButton.icon(
+            onPressed: () => _filmar(context, ref),
+            icon: const Icon(Icons.videocam_outlined),
+            label: Text(textoFilmar),
+          ),
+        );
+        if (podeFechar) {
+          rodape.add(
+            OutlinedButton.icon(
+              onPressed: () =>
+                  _fechar(context, ref, analise: analise, bloqueios: bloqueios),
+              icon: const Icon(Icons.lock_outline),
+              label: const Text('Fechar sala'),
+            ),
+          );
+        }
+      } else if (jaFilmada && !gestao) {
+        rodape.add(
+          const NotaRodape(
+            'Esta sala já foi filmada. O gestor confere e fecha.',
+          ),
+        );
+      }
+    }
+
+    final menu = <PopupMenuEntry<_Menu>>[
+      if (estado.fechada)
+        const PopupMenuItem(
+          value: _Menu.relatorio,
+          child: ListTile(
+            leading: Icon(Icons.description_outlined),
+            title: Text('Baixar relatório da sala'),
+          ),
+        ),
+      if (estado.fechada && gestao)
+        const PopupMenuItem(
+          value: _Menu.reabrir,
+          child: ListTile(
+            leading: Icon(Icons.lock_open),
+            title: Text('Reabrir para corrigir'),
+          ),
+        ),
+    ];
+
+    Future<void> atualizar() {
+      ref.invalidate(analisesDaSalaProvider(chave));
+      return ref.refresh(estadoSalaProvider(chave).future);
+    }
+
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${estado.sala.codigo} · ${estado.sala.nome}'),
+              Text(situacao, style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ),
+          actions: [
+            if (menu.isNotEmpty)
+              PopupMenuButton<_Menu>(
+                tooltip: 'Mais opções',
+                itemBuilder: (_) => menu,
+                onSelected: (opcao) => switch (opcao) {
+                  _Menu.relatorio => _baixarRelatorio(context, ref),
+                  _Menu.reabrir => _reabrir(context, ref),
+                },
+              ),
+          ],
+        ),
+        body: NestedScrollView(
+          headerSliverBuilder: (context, _) => [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: cartoes,
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: const BoxDecoration(
+                  border: Border(bottom: BorderSide(color: corBorda)),
+                ),
+                child: TabBar(
+                  dividerHeight: 0,
+                  tabs: [
+                    Tab(text: 'Bens (${estado.leituras.length})'),
+                    const Tab(text: 'Histórico'),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          body: TabBarView(
+            children: [
+              RefreshIndicator(
+                onRefresh: atualizar,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  children: [
+                    BensRegistrados(
+                      chave: chave,
+                      estado: estado,
+                      podeAdicionar: podeAdicionar,
+                      editaBens: editaBens,
+                    ),
+                  ],
+                ),
+              ),
+              ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                children: [
+                  CalendarioSala(
+                    chave: chave,
+                    nomeSala: '${estado.sala.codigo} · ${estado.sala.nome}',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: rodape.isEmpty
+            ? null
+            : RodapeAcoes(filhos: rodape),
+      ),
     );
   }
 }
@@ -413,45 +584,12 @@ class _FecharSozinhaState extends ConsumerState<_FecharSozinha> {
 
   @override
   Widget build(BuildContext context) {
-    return const Card(
-      child: ListTile(
-        leading: SizedBox.square(
-          dimension: 24,
-          child: CircularProgressIndicator(strokeWidth: 3),
-        ),
-        title: Text('Todos os bens apareceram no vídeo'),
-        subtitle: Text('Fechando a sala como verificada...'),
-      ),
-    );
-  }
-}
-
-/// "2 × Monitor, 1 × Mesa".
-String _listar(Map<String, int> itens) => itens.entries
-    .map((e) => '${e.value} × ${rotuloCategoria(e.key)}')
-    .join(', ');
-
-/// Selo da sala conferida e fechada.
-class _SeloVerificada extends StatelessWidget {
-  const _SeloVerificada();
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      color: Colors.green.shade50,
-      child: ListTile(
-        leading: Icon(Icons.verified, color: Colors.green.shade700, size: 32),
-        title: Text(
-          'Sala verificada',
-          style: TextStyle(
-            color: Colors.green.shade900,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        subtitle: const Text(
-          'Conferida e fechada. Não aceita mais alterações.',
-        ),
-      ),
+    return const CartaoSituacao(
+      tom: TomCartao.verde,
+      icone: Icons.check_circle,
+      carregando: true,
+      titulo: 'Todos os bens apareceram no vídeo',
+      texto: 'Fechando a sala como verificada...',
     );
   }
 }

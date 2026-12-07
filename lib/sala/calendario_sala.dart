@@ -6,6 +6,7 @@ import 'package:inventario_api/inventario_api.dart';
 import '../api/cliente_api.dart';
 import '../auth/sessao.dart';
 import '../gestao/dados_gestao.dart';
+import '../app/tema.dart';
 import '../inventarios/dados.dart';
 
 typedef _MesDaSala = ({ChaveSala chave, int ano, int mes});
@@ -25,25 +26,35 @@ final _atividadeProvider = FutureProvider.autoDispose
     });
 
 const _meses = [
-  'janeiro',
-  'fevereiro',
-  'março',
-  'abril',
-  'maio',
-  'junho',
-  'julho',
-  'agosto',
-  'setembro',
-  'outubro',
-  'novembro',
-  'dezembro',
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+];
+
+const _diasSemana = [
+  'Segunda',
+  'Terça',
+  'Quarta',
+  'Quinta',
+  'Sexta',
+  'Sábado',
+  'Domingo',
 ];
 
 String _dois(int n) => n.toString().padLeft(2, '0');
 
 /// Calendário da sala: verde = dia em que alguém mexeu nela; vermelho = dia
-/// sem nenhuma verificação (só em sala de uso diário). Todos veem; admin e
-/// gestor tocam no dia verde para ver quem mexeu e abrir o registro.
+/// sem nenhuma verificação (só em sala de uso diário). Todos veem e tocam no
+/// dia verde para ver quem mexeu; admin e gestor abrem o registro.
 class CalendarioSala extends ConsumerStatefulWidget {
   const CalendarioSala({
     super.key,
@@ -61,67 +72,27 @@ class CalendarioSala extends ConsumerStatefulWidget {
 class _CalendarioSalaState extends ConsumerState<CalendarioSala> {
   late DateTime _mes = DateTime(DateTime.now().year, DateTime.now().month);
 
-  void _mudarMes(int passo) =>
-      setState(() => _mes = DateTime(_mes.year, _mes.month + passo));
+  /// Dia escolhido no mês aberto (null = o último dia com atividade).
+  int? _dia;
 
-  void _abrirDia(DateTime dia, AtividadeDia atividade) {
-    final data = '${_dois(dia.day)}/${_dois(dia.month)}/${dia.year}';
+  void _mudarMes(int passo) => setState(() {
+    _mes = DateTime(_mes.year, _mes.month + passo);
+    _dia = null;
+  });
+
+  void _verLog(DateTime dia, [String? usuarioId, String? usuarioNome]) {
     final iso = '${dia.year}-${_dois(dia.month)}-${_dois(dia.day)}';
-    void verLog([String? usuarioId, String? usuarioNome]) {
-      Navigator.pop(context);
-      context.push(
-        Uri(
-          path: '/registros',
-          queryParameters: {
-            'sala': widget.chave.salaId,
-            'salaNome': widget.nomeSala,
-            'dia': iso,
-            'usuario': ?usuarioId,
-            'usuarioNome': ?usuarioNome,
-          },
-        ).toString(),
-      );
-    }
-
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ListTile(
-              title: Text(
-                'Verificada em $data',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              subtitle: Text('${atividade.registros} alteração(ões) na sala'),
-            ),
-            const Divider(height: 1),
-            for (final u in atividade.usuarios)
-              ListTile(
-                leading: const Icon(Icons.person_outline),
-                title: Text(u.usuarioNome ?? 'Sem usuário'),
-                subtitle: Text('${u.registros} alteração(ões)'),
-                trailing: TextButton(
-                  onPressed: u.usuarioId == null
-                      ? null
-                      : () => verLog(u.usuarioId, u.usuarioNome),
-                  child: const Text('Ver log'),
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: OutlinedButton.icon(
-                onPressed: verLog,
-                icon: const Icon(Icons.history),
-                label: const Text('Ver tudo deste dia'),
-              ),
-            ),
-          ],
-        ),
-      ),
+    context.push(
+      Uri(
+        path: '/registros',
+        queryParameters: {
+          'sala': widget.chave.salaId,
+          'salaNome': widget.nomeSala,
+          'dia': iso,
+          'usuario': ?usuarioId,
+          'usuarioNome': ?usuarioNome,
+        },
+      ).toString(),
     );
   }
 
@@ -145,27 +116,37 @@ class _CalendarioSalaState extends ConsumerState<CalendarioSala> {
       for (final d in dados?.dias ?? const <AtividadeDia>[]) d.dia.day: d,
     };
     final diasNoMes = DateUtils.getDaysInMonth(_mes.year, _mes.month);
-    // Primeira coluna = domingo.
-    final vazios = DateTime(_mes.year, _mes.month).weekday % 7;
+    // Primeira coluna = segunda-feira.
+    final vazios = DateTime(_mes.year, _mes.month).weekday - 1;
+    final escolhido = (_dia != null && porDia.containsKey(_dia))
+        ? _dia
+        : (porDia.keys.isEmpty
+              ? null
+              : porDia.keys.reduce((a, b) => a > b ? a : b));
 
     // Cor de cada dia, calculada antes de montar a grade (a legenda conta).
     final cores = <int, Color?>{
       for (var d = 1; d <= diasNoMes; d++)
         d: porDia[d] != null
-            ? Colors.green.shade600
+            ? corVerificada
             : (diario &&
                       inicio != null &&
                       !DateTime(_mes.year, _mes.month, d).isBefore(inicio) &&
                       DateTime(_mes.year, _mes.month, d).isBefore(hoje)
-                  ? tema.colorScheme.error
+                  ? corAtencao
                   : null),
     };
-    final vermelhos = cores.values
-        .where((c) => c == tema.colorScheme.error)
-        .length;
+    final vermelhos = cores.values.where((c) => c == corAtencao).length;
     final celulas = <Widget>[
-      for (final letra in const ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'])
-        Center(child: Text(letra, style: tema.textTheme.labelSmall)),
+      for (final letra in const ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'])
+        Center(
+          child: Text(
+            letra,
+            style: tema.textTheme.labelSmall?.copyWith(
+              color: const Color(0xFF66717D),
+            ),
+          ),
+        ),
       for (var i = 0; i < vazios; i++) const SizedBox.shrink(),
       for (var d = 1; d <= diasNoMes; d++)
         Builder(
@@ -174,11 +155,10 @@ class _CalendarioSalaState extends ConsumerState<CalendarioSala> {
             final ativo = porDia[d];
             final cor = cores[d];
             final eHoje = dia == hoje;
+            final marcado = d == escolhido;
             return InkWell(
               customBorder: const CircleBorder(),
-              onTap: gestao && ativo != null
-                  ? () => _abrirDia(dia, ativo)
-                  : null,
+              onTap: ativo != null ? () => setState(() => _dia = d) : null,
               child: Center(
                 child: Container(
                   width: 34,
@@ -187,15 +167,18 @@ class _CalendarioSalaState extends ConsumerState<CalendarioSala> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: cor,
-                    border: eHoje
-                        ? Border.all(color: tema.colorScheme.primary, width: 2)
+                    border: eHoje || marcado
+                        ? Border.all(
+                            color: marcado ? const Color(0xFF1B232C) : corMarca,
+                            width: 2,
+                          )
                         : null,
                   ),
                   child: Text(
                     '$d',
                     style: tema.textTheme.bodySmall?.copyWith(
                       color: cor == null ? null : Colors.white,
-                      fontWeight: eHoje ? FontWeight.bold : null,
+                      fontWeight: eHoje || marcado ? FontWeight.bold : null,
                     ),
                   ),
                 ),
@@ -205,93 +188,191 @@ class _CalendarioSalaState extends ConsumerState<CalendarioSala> {
         ),
     ];
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+    final diaEscolhido = escolhido == null
+        ? null
+        : DateTime(_mes.year, _mes.month, escolhido);
+    final atividadeDia = escolhido == null ? null : porDia[escolhido];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                IconButton(
-                  tooltip: 'Mês anterior',
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: () => _mudarMes(-1),
-                ),
-                Expanded(
-                  child: Text(
-                    'Verificações · ${_meses[_mes.month - 1]} de ${_mes.year}',
-                    textAlign: TextAlign.center,
-                    style: tema.textTheme.titleSmall,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Próximo mês',
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: esteMes ? null : () => _mudarMes(1),
-                ),
-              ],
-            ),
-            if (atividade.isLoading && dados == null)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (atividade.hasError && dados == null)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  'Não foi possível carregar o calendário.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: tema.colorScheme.error),
-                ),
-              )
-            else ...[
-              GridView.count(
-                crossAxisCount: 7,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                childAspectRatio: 1.15,
-                children: celulas,
-              ),
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Wrap(
-                  spacing: 16,
-                  runSpacing: 4,
+                Row(
                   children: [
-                    _Legenda(
-                      cor: Colors.green.shade600,
-                      texto: '${porDia.length} dia(s) verificado(s)',
+                    IconButton(
+                      tooltip: 'Mês anterior',
+                      icon: const Icon(Icons.chevron_left),
+                      onPressed: () => _mudarMes(-1),
                     ),
-                    if (diario)
-                      _Legenda(
-                        cor: tema.colorScheme.error,
-                        texto: '$vermelhos dia(s) sem verificação',
+                    Expanded(
+                      child: Text(
+                        '${_meses[_mes.month - 1]} de ${_mes.year}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
                       ),
+                    ),
+                    IconButton(
+                      tooltip: 'Próximo mês',
+                      icon: const Icon(Icons.chevron_right),
+                      onPressed: esteMes ? null : () => _mudarMes(1),
+                    ),
                   ],
                 ),
-              ),
-              if (!diario)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-                  child: Text(
-                    'Sala de uso eventual: dia sem verificação não conta como '
-                    'falta.',
-                    style: tema.textTheme.bodySmall,
+                if (atividade.isLoading && dados == null)
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (atividade.hasError && dados == null)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      'Não foi possível carregar o calendário.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: tema.colorScheme.error),
+                    ),
+                  )
+                else ...[
+                  GridView.count(
+                    crossAxisCount: 7,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    childAspectRatio: 1.15,
+                    children: celulas,
                   ),
-                ),
-              if (gestao && porDia.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-                  child: Text(
-                    'Toque num dia verde para ver quem mexeu.',
-                    style: tema.textTheme.bodySmall,
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Wrap(
+                      spacing: 16,
+                      runSpacing: 4,
+                      children: [
+                        _Legenda(
+                          cor: corVerificada,
+                          texto: porDia.length == 1
+                              ? '1 dia verificado'
+                              : '${porDia.length} dias verificados',
+                        ),
+                        if (diario)
+                          _Legenda(
+                            cor: corAtencao,
+                            texto: vermelhos == 1
+                                ? '1 dia sem verificação'
+                                : '$vermelhos dias sem verificação',
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-            ],
-          ],
+                  if (!diario)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                      child: Text(
+                        'Sala de uso eventual: dia sem verificação não conta '
+                        'como falta.',
+                        style: tema.textTheme.bodySmall,
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        if (diaEscolhido != null && atividadeDia != null) ...[
+          TituloSecao(
+            '${_diasSemana[diaEscolhido.weekday - 1]}, '
+            '${_dois(diaEscolhido.day)}/${_dois(diaEscolhido.month)}',
+            direita: gestao
+                ? TextButton(
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: () => _verLog(diaEscolhido),
+                    child: const Text('Ver tudo do dia'),
+                  )
+                : null,
+          ),
+          Card(
+            child: Column(
+              children: [
+                if (atividadeDia.usuarios.isEmpty)
+                  ListTile(
+                    title: Text(
+                      '${atividadeDia.registros} alteração(ões) na sala',
+                    ),
+                  ),
+                for (final (i, u) in atividadeDia.usuarios.indexed) ...[
+                  if (i > 0) const Divider(height: 1, indent: 64),
+                  ListTile(
+                    leading: _Iniciais(u.usuarioNome),
+                    title: Text(u.usuarioNome ?? 'Sem usuário'),
+                    subtitle: Text(
+                      u.registros == 1
+                          ? '1 alteração'
+                          : '${u.registros} alterações',
+                    ),
+                    trailing: gestao && u.usuarioId != null
+                        ? TextButton(
+                            onPressed: () => _verLog(
+                              diaEscolhido,
+                              u.usuarioId,
+                              u.usuarioNome,
+                            ),
+                            child: const Text('Registro'),
+                          )
+                        : null,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ] else if (dados != null)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              'Nenhuma verificação neste mês.',
+              textAlign: TextAlign.center,
+              style: tema.textTheme.bodySmall,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Bolinha com as iniciais da pessoa.
+class _Iniciais extends StatelessWidget {
+  const _Iniciais(this.nome);
+
+  final String? nome;
+
+  @override
+  Widget build(BuildContext context) {
+    final partes = (nome ?? '?')
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    final iniciais = partes.isEmpty
+        ? '?'
+        : (partes.first[0] + (partes.length > 1 ? partes.last[0] : ''))
+              .toUpperCase();
+    return CircleAvatar(
+      radius: 18,
+      backgroundColor: const Color(0xFFD6E4F2),
+      child: Text(
+        iniciais,
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: corMarca,
         ),
       ),
     );

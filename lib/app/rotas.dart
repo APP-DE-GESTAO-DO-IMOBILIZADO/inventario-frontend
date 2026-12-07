@@ -6,12 +6,16 @@ import '../auth/sessao.dart';
 import '../auth/tela_login.dart';
 import '../auth/tela_trocar_senha.dart';
 import '../gestao/tela_bens.dart';
+import '../gestao/tela_conciliacao.dart';
+import '../gestao/tela_concluir.dart';
+import '../gestao/tela_planilha.dart';
 import '../gestao/tela_estrutura.dart';
 import '../gestao/tela_faltas.dart';
 import '../gestao/tela_logs.dart';
 import '../gestao/tela_relatorio.dart';
 import '../gestao/tela_usuarios.dart';
 import '../inventarios/dados.dart';
+import '../inventarios/tela_hoje.dart';
 import '../inventarios/tela_inicio.dart';
 import '../inventarios/tela_inventarios.dart';
 import '../inventarios/tela_salas.dart';
@@ -21,6 +25,7 @@ import '../sala/tela_orientacoes.dart';
 import '../sala/tela_processamento.dart';
 import '../sala/tela_sala.dart';
 import '../sala/tela_sugestoes.dart';
+import 'menu.dart';
 
 /// Navegação do app. Quem não está logado só vê o login; quem está com senha
 /// provisória só vê a troca de senha.
@@ -48,7 +53,7 @@ final rotasProvider = Provider<GoRouter>((ref) {
           if (sessao.trocarSenha) {
             return destino == '/trocar-senha' ? null : '/trocar-senha';
           }
-          if (destino == '/login' || destino == '/abrindo') return '/';
+          if (destino == '/login' || destino == '/abrindo') return '/hoje';
           return null;
       }
     },
@@ -63,9 +68,53 @@ final rotasProvider = Provider<GoRouter>((ref) {
         path: '/trocar-senha',
         builder: (_, _) => const TelaTrocarSenha(),
       ),
-      GoRoute(path: '/', builder: (_, _) => const TelaInicio()),
-      GoRoute(path: '/usuarios', builder: (_, _) => const TelaUsuarios()),
-      GoRoute(path: '/bens', builder: (_, _) => const TelaBens()),
+      // As quatro abas da barra de baixo. A lista de salas de uma empresa fica
+      // dentro da aba Salas, para a barra continuar aparecendo.
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, navegacao) => MolduraComAbas(navegacao: navegacao),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/hoje', builder: (_, _) => const TelaHoje()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/',
+                builder: (_, _) => const TelaInicio(),
+                routes: [
+                  GoRoute(
+                    path: 'empresas/:empresa/salas',
+                    builder: (_, s) => TelaSalasDaEmpresa(
+                      empresaId: s.pathParameters['empresa']!,
+                      nomeEmpresa: s.uri.queryParameters['nome'] ?? 'Salas',
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/bens', builder: (_, _) => const TelaBens()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/usuarios',
+                builder: (_, _) => const TelaUsuarios(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/mais', builder: (_, _) => const TelaMais()),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
         path: '/registros',
         builder: (_, s) {
@@ -99,13 +148,6 @@ final rotasProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
-        path: '/empresas/:empresa/salas',
-        builder: (_, s) => TelaSalasDaEmpresa(
-          empresaId: s.pathParameters['empresa']!,
-          nomeEmpresa: s.uri.queryParameters['nome'] ?? 'Salas',
-        ),
-      ),
-      GoRoute(
         path: '/empresas/:empresa/inventarios',
         builder: (_, s) => TelaInventarios(
           empresaId: s.pathParameters['empresa']!,
@@ -122,6 +164,27 @@ final rotasProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/inventarios/:inv/relatorio',
         builder: (_, s) => TelaRelatorio(
+          inventarioId: s.pathParameters['inv']!,
+          nomeInventario: s.uri.queryParameters['nome'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/inventarios/:inv/planilha',
+        builder: (_, s) => TelaPlanilha(
+          inventarioId: s.pathParameters['inv']!,
+          nomeInventario: s.uri.queryParameters['nome'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/inventarios/:inv/conciliacao',
+        builder: (_, s) => TelaConciliacao(
+          inventarioId: s.pathParameters['inv']!,
+          nomeInventario: s.uri.queryParameters['nome'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/inventarios/:inv/concluir',
+        builder: (_, s) => TelaConcluirInventario(
           inventarioId: s.pathParameters['inv']!,
           nomeInventario: s.uri.queryParameters['nome'] ?? '',
         ),

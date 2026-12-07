@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:inventario_api/inventario_api.dart';
 
 import '../api/cliente_api.dart';
-import '../app/menu.dart';
 import '../auth/sessao.dart';
 import '../comum/widgets.dart';
 import '../gestao/dados_gestao.dart';
@@ -76,7 +75,6 @@ class TelaInventarios extends ConsumerWidget {
             ),
         ],
       ),
-      drawer: comMenu ? const MenuApp() : null,
       floatingActionButton: gestao
           ? FloatingActionButton.extended(
               icon: const Icon(Icons.add),

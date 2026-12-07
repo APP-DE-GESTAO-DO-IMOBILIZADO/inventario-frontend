@@ -6,6 +6,7 @@ import 'package:inventario_api/inventario_api.dart';
 import '../api/baixar.dart';
 import '../api/cliente_api.dart';
 import '../app/rotas.dart';
+import '../app/tema.dart';
 import '../comum/widgets.dart';
 import '../gestao/dados_gestao.dart';
 import '../inventarios/dados.dart';
@@ -116,9 +117,9 @@ class TelaRelatorio extends ConsumerWidget {
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Baixar em Excel',
+          TextButton.icon(
             icon: const Icon(Icons.file_download_outlined),
+            label: const Text('Excel'),
             onPressed: () => baixarEAbrir(
               context,
               ref,
@@ -126,6 +127,7 @@ class TelaRelatorio extends ConsumerWidget {
               nomeArquivo: 'inventario.xlsx',
             ),
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: RefreshIndicator(
@@ -142,12 +144,9 @@ class TelaRelatorio extends ConsumerWidget {
             }
             int quantas(SalaPainelSituacaoEnum s) =>
                 lista.where((x) => x.situacao == s).length;
-            final total = lista.length;
             final fechadas = quantas(SalaPainelSituacaoEnum.fechada);
             final andamento = quantas(SalaPainelSituacaoEnum.emAndamento);
             final naoIniciadas = quantas(SalaPainelSituacaoEnum.naoIniciada);
-            final leituras = lista.fold<int>(0, (s, x) => s + x.leituras);
-            final completo = fechadas == total;
             final pendentes = lista
                 .where((x) => x.situacao != SalaPainelSituacaoEnum.fechada)
                 .toList();
@@ -155,70 +154,24 @@ class TelaRelatorio extends ConsumerWidget {
               ..sort((a, b) => (unidades[a] ?? a).compareTo(unidades[b] ?? b));
 
             return ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
               children: [
-                Card(
-                  color: completo
-                      ? tema.colorScheme.primaryContainer
-                      : tema.colorScheme.surfaceContainerHighest,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              completo
-                                  ? Icons.check_circle
-                                  : Icons.pending_outlined,
-                              color: completo
-                                  ? tema.colorScheme.primary
-                                  : tema.colorScheme.tertiary,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                completo
-                                    ? 'Todas as salas foram verificadas'
-                                    : 'Ainda há salas por verificar',
-                                style: tema.textTheme.titleMedium,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          '$fechadas de $total salas verificadas',
-                          style: tema.textTheme.headlineSmall,
-                        ),
-                        const SizedBox(height: 12),
-                        LinearProgressIndicator(
-                          value: fechadas / total,
-                          minHeight: 8,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
                 Row(
                   children: [
-                    _Numero('Verificadas', fechadas),
-                    _Numero('Em andamento', andamento),
-                    _Numero('Não iniciadas', naoIniciadas),
+                    _Numero('Verificadas', fechadas, corVerificada),
+                    const SizedBox(width: 8),
+                    _Numero('Em andamento', andamento, corAndamento),
+                    const SizedBox(width: 8),
+                    _Numero(
+                      'Não iniciadas',
+                      naoIniciadas,
+                      const Color(0xFF6B7682),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  '$leituras leitura(s) de plaqueta no inventário',
-                  style: tema.textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 24),
-                Text('Por unidade', style: tema.textTheme.titleMedium),
+                const TituloSecao('Por unidade'),
                 for (final id in idsUnidades)
-                  _LinhaUnidade(
+                  _CartaoUnidade(
                     nome: unidades[id] ?? 'Unidade',
                     salas: lista.where((s) => s.unidadeId == id).toList(),
                     fechadaEm: unidadesFechadas[id],
@@ -230,30 +183,46 @@ class TelaRelatorio extends ConsumerWidget {
                     ),
                     aoBaixar: () => _baixarUnidade(context, ref, id),
                   ),
-                const SizedBox(height: 24),
-                Text(
-                  completo ? 'Nenhuma sala pendente' : 'Salas que faltam',
-                  style: tema.textTheme.titleMedium,
+                TituloSecao(
+                  pendentes.isEmpty
+                      ? 'Nenhuma sala pendente'
+                      : 'Salas que faltam',
                 ),
-                for (final s in pendentes)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: SeloSituacaoSala(s.situacao),
-                    title: Text('${s.codigo} · ${s.nome}'),
-                    subtitle: Text(
-                      [
-                        textoSituacaoSala(s.situacao),
-                        if (unidades[s.unidadeId] != null)
-                          unidades[s.unidadeId]!,
-                      ].join(' · '),
+                if (pendentes.isNotEmpty)
+                  Card(
+                    child: Column(
+                      children: [
+                        for (final (i, s) in pendentes.indexed) ...[
+                          if (i > 0) const Divider(height: 1, indent: 56),
+                          ListTile(
+                            leading: SeloSituacaoSala(s.situacao),
+                            title: Text(
+                              '${s.codigo} · ${s.nome}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              [
+                                textoSituacaoSala(s.situacao),
+                                if (unidades[s.unidadeId] != null)
+                                  unidades[s.unidadeId]!,
+                              ].join(' · '),
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () async {
+                              await context.push(
+                                caminhoSala((
+                                  inventarioId: inventarioId,
+                                  salaId: s.id,
+                                )),
+                              );
+                              _atualizar(ref);
+                            },
+                          ),
+                        ],
+                      ],
                     ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () async {
-                      await context.push(
-                        caminhoSala((inventarioId: inventarioId, salaId: s.id)),
-                      );
-                      _atualizar(ref);
-                    },
                   ),
               ],
             );
@@ -264,25 +233,34 @@ class TelaRelatorio extends ConsumerWidget {
   }
 }
 
+/// Quadradinho com um número grande e o nome embaixo.
 class _Numero extends StatelessWidget {
-  const _Numero(this.rotulo, this.valor);
+  const _Numero(this.rotulo, this.valor, this.cor);
 
   final String rotulo;
   final int valor;
+  final Color cor;
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
     return Expanded(
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
           child: Column(
             children: [
-              Text('$valor', style: tema.textTheme.headlineSmall),
+              Text(
+                '$valor',
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                  color: cor,
+                ),
+              ),
+              const SizedBox(height: 2),
               Text(
                 rotulo,
-                style: tema.textTheme.labelMedium,
+                style: const TextStyle(fontSize: 12, color: Color(0xFF4A5562)),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -293,8 +271,9 @@ class _Numero extends StatelessWidget {
   }
 }
 
-class _LinhaUnidade extends StatelessWidget {
-  const _LinhaUnidade({
+/// Cartão de uma unidade: nome, "x de y", barra e o que dá para fazer.
+class _CartaoUnidade extends StatelessWidget {
+  const _CartaoUnidade({
     required this.nome,
     required this.salas,
     required this.fechadaEm,
@@ -317,66 +296,68 @@ class _LinhaUnidade extends StatelessWidget {
         .length;
     final completo = fechadas == salas.length;
     final tema = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(nome)),
-              if (completo)
-                Icon(
-                  Icons.check_circle,
-                  size: 18,
-                  color: tema.colorScheme.primary,
-                ),
-              const SizedBox(width: 4),
-              Text('$fechadas de ${salas.length}'),
-            ],
-          ),
-          const SizedBox(height: 6),
-          LinearProgressIndicator(
-            value: fechadas / salas.length,
-            borderRadius: BorderRadius.circular(4),
-          ),
-          if (fechadaEm != null)
+    final cor = completo ? corVerificada : corAndamento;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Row(
               children: [
-                Icon(Icons.verified, size: 18, color: Colors.green.shade700),
-                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Unidade fechada em ${_data(fechadaEm!)}',
-                    style: tema.textTheme.bodySmall,
+                    nome,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
-                TextButton.icon(
-                  onPressed: aoBaixar,
-                  icon: const Icon(Icons.description_outlined, size: 18),
-                  label: const Text('Relatório'),
-                ),
+                Text('$fechadas de ${salas.length}'),
               ],
-            )
-          else if (completo)
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: aoFechar,
-                icon: const Icon(Icons.lock_outline, size: 18),
-                label: const Text('Fechar unidade'),
-              ),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                'Para fechar a unidade, todas as salas dela precisam estar '
-                'verificadas.',
+            ),
+            const SizedBox(height: 8),
+            LinearProgressIndicator(
+              value: salas.isEmpty ? 0 : fechadas / salas.length,
+              minHeight: 8,
+              color: cor,
+              backgroundColor: const Color(0xFFE3E8EE),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            const SizedBox(height: 8),
+            if (fechadaEm != null)
+              Row(
+                children: [
+                  const Icon(Icons.verified, size: 18, color: corVerificada),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Unidade fechada em ${_data(fechadaEm!)}',
+                      style: tema.textTheme.bodySmall,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: aoBaixar,
+                    icon: const Icon(Icons.description_outlined, size: 18),
+                    label: const Text('Relatório'),
+                  ),
+                ],
+              )
+            else if (completo)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                  onPressed: aoFechar,
+                  icon: const Icon(Icons.lock_outline, size: 18),
+                  label: const Text('Fechar unidade'),
+                ),
+              )
+            else
+              Text(
+                'Fecha quando as ${salas.length} salas estiverem verificadas.',
                 style: tema.textTheme.bodySmall,
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -385,5 +366,5 @@ class _LinhaUnidade extends StatelessWidget {
 String _data(DateTime d) {
   final l = d.toLocal();
   String dois(int n) => n.toString().padLeft(2, '0');
-  return '${dois(l.day)}/${dois(l.month)}/${l.year}';
+  return '${dois(l.day)}/${dois(l.month)}';
 }

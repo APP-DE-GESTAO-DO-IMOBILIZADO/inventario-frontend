@@ -4,6 +4,7 @@ import 'package:inventario_api/inventario_api.dart';
 
 import '../api/cliente_api.dart';
 import '../api/conversoes.dart';
+import '../app/tema.dart';
 import '../comum/widgets.dart';
 import 'dados_gestao.dart';
 
@@ -182,7 +183,7 @@ class TelaEstrutura extends ConsumerWidget {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.add_business_outlined),
+        icon: const Icon(Icons.add),
         label: const Text('Nova unidade'),
         onPressed: () => _novaUnidade(context, ref),
       ),
@@ -205,49 +206,86 @@ class TelaEstrutura extends ConsumerWidget {
                 );
               }
               return ListView(
-                padding: const EdgeInsets.only(bottom: 88),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
                 children: [
                   for (final u in listaUnidades) ...[
-                    ListTile(
-                      tileColor: tema.colorScheme.surfaceContainerHighest,
-                      leading: const Icon(Icons.apartment),
-                      title: Text('${u.codigo} · ${u.nome}'),
-                      trailing: TextButton.icon(
-                        icon: const Icon(Icons.add),
+                    TituloSecao(
+                      '${u.codigo} · ${u.nome}',
+                      direita: TextButton.icon(
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        icon: const Icon(Icons.add, size: 18),
                         label: const Text('Sala'),
                         onPressed: () => _novaSala(context, ref, u),
                       ),
                     ),
-                    if (!listaSalas.any((s) => s.unidadeId == u.id))
-                      const ListTile(
-                        dense: true,
-                        title: Text('Nenhuma sala nesta unidade.'),
-                      ),
-                    for (final s in listaSalas.where(
-                      (s) => s.unidadeId == u.id,
-                    ))
-                      ListTile(
-                        leading: Icon(
-                          s.ativo
-                              ? Icons.meeting_room_outlined
-                              : Icons.no_meeting_room_outlined,
-                        ),
-                        title: Text('${s.codigo} · ${s.nome}'),
-                        subtitle: Align(
-                          alignment: Alignment.centerLeft,
-                          child: s.ativo
-                              ? Etiqueta(rotulosUso[textoDoEnum(s.uso)] ?? '')
-                              : const Etiqueta('Desativada', alerta: true),
-                        ),
-                        trailing: const Icon(Icons.more_vert),
-                        onTap: () => _acoesDaSala(context, ref, s),
-                      ),
+                    _SalasDaUnidade(
+                      salas: listaSalas
+                          .where((s) => s.unidadeId == u.id)
+                          .toList(),
+                      aoTocar: (s) => _acoesDaSala(context, ref, s),
+                    ),
                   ],
                 ],
               );
             },
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Cartão com as salas de uma unidade: porta, "S01 · Nome", uso ou
+/// "Desativada", e os três pontinhos que abrem as ações.
+class _SalasDaUnidade extends StatelessWidget {
+  const _SalasDaUnidade({required this.salas, required this.aoTocar});
+
+  final List<SalaSaida> salas;
+  final void Function(SalaSaida) aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    if (salas.isEmpty) {
+      return const Card(
+        child: ListTile(
+          dense: true,
+          title: Text('Nenhuma sala nesta unidade.'),
+        ),
+      );
+    }
+    return Card(
+      child: Column(
+        children: [
+          for (final (i, s) in salas.indexed) ...[
+            if (i > 0) const Divider(height: 1, indent: 56),
+            ListTile(
+              leading: Icon(
+                s.ativo
+                    ? Icons.meeting_room_outlined
+                    : Icons.no_meeting_room_outlined,
+                color: s.ativo ? corMarca : const Color(0xFF8A94A0),
+              ),
+              title: Text(
+                '${s.codigo} · ${s.nome}',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: s.ativo
+                  ? Text(rotulosUso[textoDoEnum(s.uso)] ?? '')
+                  : const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Etiqueta('Desativada', alerta: true),
+                    ),
+              trailing: IconButton(
+                tooltip: 'Ações da sala',
+                icon: const Icon(Icons.more_vert),
+                onPressed: () => aoTocar(s),
+              ),
+              onTap: () => aoTocar(s),
+            ),
+          ],
+        ],
       ),
     );
   }
